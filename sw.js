@@ -1,5 +1,5 @@
 // Kaushik Geo-Stamp service worker: app shell cached, live data always from network.
-const CACHE = "geo-stamp-v3";
+const CACHE = "geo-stamp-v4";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
