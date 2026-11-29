@@ -129,7 +129,8 @@ const idb={ db:null,
   async get(k){ try{ const d=await this.open(); return await new Promise((res,rej)=>{ const q=d.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }catch(e){ return null; } },
   async del(k){ try{ const d=await this.open(); d.transaction("kv","readwrite").objectStore("kv").delete(k); }catch(e){} } };
 function saveMeta(){ if(!S||!srcBitmap) return;
-  idb.set("meta",{when:S.when,coords:S.coords,addr:S.addr,wx:S.wx,alt:S.alt,head:S.head,acc:S.acc,shotAt:S.shotAt,note:$("note").value,view}); }
+  idb.set("meta",{when:S.when,coords:S.coords,addr:S.addr,wx:S.wx,alt:S.alt,head:S.head,acc:S.acc,shotAt:S.shotAt,note:$("note").value,view,seen:Date.now()}); }
+const KEEP_MS = 5*60*1000; // a photo left alone for longer than this is cleared, so the app opens fresh on the camera
 function setChip(el, txt, cls){ el.textContent = txt; el.className = cls||""; }
 
 /* ---------- live sensors ---------- */
@@ -160,7 +161,12 @@ function waitFix(ms){
     if(navigator.geolocation) navigator.geolocation.getCurrentPosition(p=>{ onFix(p); end(); }, ()=>{}, {enableHighAccuracy:true, maximumAge:0, timeout:ms}); });
 }
 if (!navigator.geolocation) setChip($("cGps"), "Not supported", "bad"); else startWatch();
-document.addEventListener("visibilitychange", () => { if(!document.hidden) startWatch(); }); // the watch can stall while the camera is open
+let hiddenAt=0;
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden){ hiddenAt=Date.now(); saveMeta(); return; }
+  startWatch();
+  if(S && hiddenAt && Date.now()-hiddenAt > KEEP_MS){ S=null; srcBitmap=null; lastBlob=null; $("note").value=""; $("addr").value=""; idb.del("photo"); idb.del("meta"); navigate("home"); }
+}); // the watch can stall while the camera is open
 window.addEventListener("deviceorientationabsolute", e => { if(e.alpha!=null) liveHead=(360-e.alpha)%360; }, true);
 window.addEventListener("deviceorientation", e => { if(e.webkitCompassHeading!=null) liveHead=e.webkitCompassHeading; else if(e.absolute && e.alpha!=null) liveHead=(360-e.alpha)%360; }, true);
 function tick(){ const d=new Date(); let h=d.getHours(); const ap=h>=12?"PM":"AM"; h=h%12||12;
@@ -576,7 +582,7 @@ $("gkey").oninput = () => { gkey=$("gkey").value.trim(); store.set("ks_gkey", gk
 syncUI();
 (async()=>{ // bring back the last photo if the phone closed the page
   const m=await idb.get("meta"), ph=await idb.get("photo"); if(!m||!ph||S) return;
-  if(Date.now()-m.shotAt > 12*3600*1000){ idb.del("photo"); idb.del("meta"); return; }
+  if(Date.now()-(m.seen||m.shotAt) > KEEP_MS){ idb.del("photo"); idb.del("meta"); return; }
   let bmp; try{ bmp=await createImageBitmap(new Blob([ph.buf],{type:ph.type||"image/jpeg"}),{imageOrientation:"from-image"}); }catch(e){ return; }
   if(S) return;
   srcBitmap=bmp; S={when:m.when,coords:m.coords,addr:m.addr||"",map:null,wx:m.wx,alt:m.alt,head:m.head,acc:m.acc,shotAt:m.shotAt};
