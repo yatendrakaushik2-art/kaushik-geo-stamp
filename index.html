@@ -175,7 +175,7 @@ function tick(){ const d=new Date(); let h=d.getHours(); const ap=h>=12?"PM":"AM
 tick(); setInterval(tick, 10000);
 
 /* ---------- Google Maps, optional: uses the owner's own key, kept only on this phone ---------- */
-let gkey = store.get("ks_gkey","").trim(), gLoad=null, gBad=false, gScript=false;
+let gkey = store.get("ks_gkey","").trim(), gLoad=null, gBad=false, gScript=false, gWhy="";
 function gStatus(t,cls){ const e=$("gStatus"); if(e){ e.textContent=t; e.className="hint "+(cls||""); } }
 window.gm_authFailure = () => { gBad=true; gStatus("Google refused this key. Check the key, its website restriction and the three APIs. The free map and address are used meanwhile.","bad"); };
 function loadGoogle(){
@@ -189,12 +189,13 @@ function loadGoogle(){
     sc.onerror=()=>{ gLoad=null; res(null); }; document.head.appendChild(sc); setTimeout(()=>{ gLoad=null; res(null); },9000); });
 }
 async function googleAddress(p){
-  const gm=await loadGoogle(); if(!gm||gBad) return "";
+  gWhy=""; const gm=await loadGoogle(); if(!gm||gBad){ gWhy=gBad?"key refused":"Google did not load"; return ""; }
   try{ const {Geocoder}=await gm.importLibrary("geocoding");
     const r=await withTimeout(new Geocoder().geocode({location:{lat:p.lat,lng:p.lon}}),8000);
+    if(!r) gWhy="no reply in time";
     const list=(r&&r.results)||[], best=list.find(x=>!(x.types||[]).includes("plus_code"))||list[0];
     return best ? best.formatted_address.replace(/^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3},?\s*/,"") : "";
-  }catch(e){ return ""; }
+  }catch(e){ gWhy=String(e&&(e.code||e.message)||"error").slice(0,60); return ""; }
 }
 
 /* ---------- place data: address, map, weather ---------- */
@@ -209,7 +210,12 @@ function shortAddr(j){
   return out || j.display_name || "";
 }
 async function fetchAddress(p){
-  if(gkey){ const ga=await googleAddress(p); if(ga){ setChip($("cAddr"),"Address ready","ok"); gStatus("Working. The address comes from Google Maps.","ok"); return ga; } }
+  const free=freeAddress(p);
+  if(gkey){ const ga=await withTimeout(googleAddress(p),7000); if(ga){ setChip($("cAddr"),"Address ready","ok"); gStatus("Working. The address comes from Google Maps.","ok"); return ga; }
+    if(!gBad) gStatus("Google did not give the address"+(gWhy?" ("+gWhy+")":"")+", so the free address was used. If you just saved the key, wait five minutes and reopen the app.","bad"); }
+  return free;
+}
+async function freeAddress(p){
   try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),8000);
     const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=${p.lat}&lon=${p.lon}`,{signal:ctl.signal});
     const addr=shortAddr(await r.json()); setChip($("cAddr"), addr?"Address ready":"Address not found", addr?"ok":"bad"); return addr;
@@ -240,7 +246,7 @@ async function getPlace(p, when){
   if(cache.key===key) return cache.val;
   const prom=Promise.all([fetchAddress(p), fetchMap(p), fetchWeather(p)]).then(([addr,map,wx])=>({addr,map,wx}));
   cache={key, val:prom}; const v=await prom;
-  if(!v.addr && !v.map && !v.wx) cache={key:null,val:null};
+  if(!v.addr || !v.map) cache={key:null,val:null};
   return v;
 }
 
@@ -477,7 +483,8 @@ async function handleFile(e){
     const coords = ex.lat!=null ? {lat:ex.lat,lon:ex.lon} : (fixp?{lat:fixp.lat,lon:fixp.lon}:null);
     const recent = Math.abs(Date.now()-when.getTime()) < 3*3600*1000;
     let place = {addr:"",map:null,wx:null};
-    if(coords) place = (await withTimeout(getPlace(coords,when), 12000)) || place;
+    const job = coords ? getPlace(coords,when) : null; let slow=false;
+    if(job){ const got=await withTimeout(job, 12000); if(got) place=got; else slow=true; }
     srcBitmap = bmp;
     S = { when, coords, addr:place.addr||"", map:place.map, wx: recent?place.wx:null,
           alt: ex.alt!=null?ex.alt:(fixp&&fixp.alt!=null?fixp.alt:null), shotAt:Date.now(),
@@ -486,6 +493,7 @@ async function handleFile(e){
 
     $("addr").value = S.addr;
     idb.set("photo",{buf,type:f.type});
+    if(slow){ const mine=S; job.then(v=>{ if(!v||S!==mine) return; if(!S.addr&&v.addr){ S.addr=v.addr; $("addr").value=v.addr; } if(!S.map&&v.map) S.map=v.map; if(!S.wx&&recent&&v.wx) S.wx=v.wx; if(view!=="home") render(); }); }
     await fontsReady(); navigate("photo");
     $("msg").textContent = coords ? (ex.lat!=null?"Used the photo's own GPS.":"Used live GPS.") : "Still searching for GPS. The location will be added by itself when it is found.";
   }catch(err){ $("msg").textContent="Could not read this photo."; }
@@ -588,7 +596,8 @@ syncUI();
   srcBitmap=bmp; S={when:m.when,coords:m.coords,addr:m.addr||"",map:null,wx:m.wx,alt:m.alt,head:m.head,acc:m.acc,shotAt:m.shotAt};
   $("note").value=m.note||""; $("addr").value=S.addr;
   await fontsReady(); navigate(m.view==="details"?"details":"photo");
-  if(S.coords) fetchMap(S.coords).then(mp=>{ if(mp&&S){ S.map=mp; render(); } });
+  if(S.coords){ const mine=S; fetchMap(S.coords).then(mp=>{ if(mp&&S===mine){ S.map=mp; render(); } });
+    if(!S.addr) fetchAddress(S.coords).then(a=>{ if(a&&S===mine&&!S.addr){ S.addr=a; $("addr").value=a; render(); } }); }
 })();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
