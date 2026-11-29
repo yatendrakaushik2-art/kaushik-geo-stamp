@@ -37,7 +37,7 @@ button,.btn{border:0;border-radius:99px;background:var(--ink);color:#fff;font:60
 button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .light{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .text{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-small.hint,#msg{color:#4f6359;font-size:13px}#msg{margin:8px 0 0;min-height:18px}
+small.hint,#msg{color:#4f6359;font-size:13px}small.hint{display:block;padding:6px 0}small.hint.ok{color:var(--ink);font-weight:600}small.hint.bad{color:#a2402f}#msg{margin:8px 0 0;min-height:18px}
 .buttons{display:flex;gap:10px;margin:14px 0 4px}.buttons>*{flex:1}
 #out{display:block;width:100%;height:auto;border-radius:6px;background:var(--night)}
 .mini{position:sticky;top:0;z-index:5;background:var(--paper);padding-bottom:8px;border-bottom:1px solid var(--rule)}
@@ -93,6 +93,9 @@ footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margi
   <h2>Show on the photo</h2>
   <div id="toggles"></div>
   <div class="row">Stamp colour <span id="themes"></span></div>
+  <h2>Google Maps address and map</h2>
+  <label class="field">Google Maps key<input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key here"></label>
+  <small class="hint" id="gStatus">No key yet, so the free map and address are used.</small>
   <div class="buttons"><button id="done">Done</button></div>
 </section>
 
@@ -165,6 +168,29 @@ function tick(){ const d=new Date(); let h=d.getHours(); const ap=h>=12?"PM":"AM
   $("hDate").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}); }
 tick(); setInterval(tick, 10000);
 
+/* ---------- Google Maps, optional: uses the owner's own key, kept only on this phone ---------- */
+let gkey = store.get("ks_gkey","").trim(), gLoad=null, gBad=false, gScript=false;
+function gStatus(t,cls){ const e=$("gStatus"); if(e){ e.textContent=t; e.className="hint "+(cls||""); } }
+window.gm_authFailure = () => { gBad=true; gStatus("Google refused this key. Check the key, its website restriction and the three APIs. The free map and address are used meanwhile.","bad"); };
+function loadGoogle(){
+  if(!gkey||gBad) return Promise.resolve(null);
+  if(window.google&&google.maps&&google.maps.importLibrary) return Promise.resolve(google.maps);
+  if(gLoad) return gLoad;
+  return gLoad=new Promise(res=>{
+    window.__gmReady=()=>res(window.google&&google.maps?google.maps:null);
+    const sc=document.createElement("script"); sc.async=true; gScript=true;
+    sc.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(gkey)+"&loading=async&callback=__gmReady&v=weekly";
+    sc.onerror=()=>{ gLoad=null; res(null); }; document.head.appendChild(sc); setTimeout(()=>{ gLoad=null; res(null); },9000); });
+}
+async function googleAddress(p){
+  const gm=await loadGoogle(); if(!gm||gBad) return "";
+  try{ const {Geocoder}=await gm.importLibrary("geocoding");
+    const r=await withTimeout(new Geocoder().geocode({location:{lat:p.lat,lng:p.lon}}),8000);
+    const list=(r&&r.results)||[], best=list.find(x=>!(x.types||[]).includes("plus_code"))||list[0];
+    return best ? best.formatted_address.replace(/^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3},?\s*/,"") : "";
+  }catch(e){ return ""; }
+}
+
 /* ---------- place data: address, map, weather ---------- */
 let cache = {key:null, val:null};
 function loadImg(src){return new Promise(res=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
@@ -177,12 +203,17 @@ function shortAddr(j){
   return out || j.display_name || "";
 }
 async function fetchAddress(p){
+  if(gkey){ const ga=await googleAddress(p); if(ga){ setChip($("cAddr"),"Address ready","ok"); gStatus("Working. The address comes from Google Maps.","ok"); return ga; } }
   try{ const ctl=new AbortController(); setTimeout(()=>ctl.abort(),8000);
     const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=${p.lat}&lon=${p.lon}`,{signal:ctl.signal});
     const addr=shortAddr(await r.json()); setChip($("cAddr"), addr?"Address ready":"Address not found", addr?"ok":"bad"); return addr;
   }catch(e){ setChip($("cAddr"),"Address offline","bad"); return ""; }
 }
 async function fetchMap(p){
+  if(gkey&&!gBad){ // Google map picture; falls back to the free map below if Google does not answer
+    const im=await loadImg(`https://maps.googleapis.com/maps/api/staticmap?center=${p.lat},${p.lon}&zoom=17&size=512x512&scale=2&maptype=roadmap&key=${encodeURIComponent(gkey)}`);
+    if(im){ const c=document.createElement("canvas"); c.width=c.height=512; c.getContext("2d").drawImage(im,0,0,512,512);
+      c.mpp=156543.03392*Math.cos(p.lat*Math.PI/180)/2**17; c.google=true; return c; } }
   const z=17,n=2**z,t=Math.PI/180,lr=p.lat*t;
   const xf=(p.lon+180)/360*n, yf=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n;
   const tx=Math.floor(xf),ty=Math.floor(yf),px=(xf-tx)*256,py=(yf-ty)*256;
@@ -352,7 +383,9 @@ function stamp(g,W,H,S,ph,measure){
   if(S.map&&S.map.mpp){ const bm=100/S.map.mpp*(mr*2/512), by=cy+mr-30*u;
     g.fillStyle="rgba(255,255,255,.92)"; rr(g,cx-bm/2-8*u,by-13*u,bm+16*u,26*u,6*u); g.fill();
     g.strokeStyle="#0b1020"; g.lineWidth=2*u; g.beginPath(); g.moveTo(cx-bm/2,by+2*u); g.lineTo(cx-bm/2,by+6*u); g.lineTo(cx+bm/2,by+6*u); g.lineTo(cx+bm/2,by+2*u); g.stroke();
-    g.fillStyle="#0b1020"; g.font=mono(700,10.5); g.textAlign="center"; g.fillText("100 m",cx,by-1*u); g.textAlign="left"; }
+    g.fillStyle="#0b1020"; g.font=mono(700,10.5); g.textAlign="center"; g.fillText("100 m",cx,by-1*u);
+    if(S.map.google){ g.font=mono(700,9.5); g.lineWidth=2.6*u; g.strokeStyle="rgba(255,255,255,.9)"; g.strokeText("Google",cx,by-22*u); g.fillStyle="#3c4043"; g.fillText("Google",cx,by-22*u); }
+    g.textAlign="left"; }
   g.restore();
   g.strokeStyle=ac; g.lineWidth=2*u; g.beginPath(); g.arc(cx,cy,mr+3*u,0,7); g.stroke();
   g.save(); g.textAlign="center"; g.textBaseline="middle"; g.fillStyle=ac;
@@ -533,6 +566,13 @@ $("name").value = store.get("ks_name", HINDI);
 $("name").oninput = () => { store.set("ks_name", $("name").value); schedule(); };
 $("note").oninput = schedule;
 $("addr").oninput = schedule;
+let gTimer=null;
+$("gkey").value = gkey; if(gkey) gStatus("Key saved on this phone. It is used for every new photo.");
+$("gkey").oninput = () => { gkey=$("gkey").value.trim(); store.set("ks_gkey", gkey); gBad=false; gLoad=null; cache={key:null,val:null};
+  gStatus(!gkey ? "No key, so the free map and address are used." : gScript ? "Key changed. Close the app and open it again to use the new key." : "Key saved on this phone only. Checking it…");
+  clearTimeout(gTimer); if(gkey && !gScript) gTimer=setTimeout(async()=>{ const p=S&&S.coords?S.coords:pos; if(!p) return gStatus("Key saved. It will be used when the next location is found.");
+    const v=await getPlace(p, new Date()); if(!v) return; if(v.map&&v.map.google&&!$("gStatus").classList.contains("bad")) gStatus("Working. Address and map come from Google Maps.","ok");
+    if(S&&S.coords){ S.addr=v.addr||S.addr; S.map=v.map||S.map; $("addr").value=S.addr; } else lastPlace=v; render(); },1200); };
 syncUI();
 (async()=>{ // bring back the last photo if the phone closed the page
   const m=await idb.get("meta"), ph=await idb.get("photo"); if(!m||!ph||S) return;
