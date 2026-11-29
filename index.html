@@ -102,6 +102,10 @@ footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margi
   <h2>Google Maps address and map</h2>
   <label class="field">Google Maps key<input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key here"></label>
   <small class="hint" id="gStatus">No key yet, so the free map and address are used.</small>
+  <h2>Backup</h2>
+  <small class="hint">Saves your addresses, name, stamp choices and Google key in one small file. Keep it in Google Drive. After a phone reset, restore from it.</small>
+  <div class="buttons"><button id="bBackup" class="light" type="button">Back up</button><label class="btn light" for="restoreFile">Restore</label></div>
+  <input type="file" id="restoreFile" accept=".txt,.json,text/plain,application/json" hidden>
   <div class="buttons"><button id="done">Done</button></div>
 </section>
 
@@ -603,6 +607,22 @@ function drawSaved(){ const box=$("saved"), cur=$("addr").value.trim(); box.text
 $("saveAddr").onclick=()=>{ const v=$("addr").value.trim(); if(!v){ $("msg").textContent="Type an address first, then save it."; return; }
   addrs=[v,...addrs.filter(a=>a!==v)].slice(0,15); store.set("ks_addrs",JSON.stringify(addrs)); drawSaved(); $("msg").textContent="Address saved."; };
 drawSaved();
+try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} // ask the phone not to clear this app's data by itself
+// backup file: everything needed to set the app up again on a reset or new phone
+$("bBackup").onclick = async () => {
+  const data={app:"kaushik-geo-stamp",v:1,saved:new Date().toISOString(),addresses:addrs,name:$("name").value,options:opt,googleKey:gkey};
+  const file=new File([JSON.stringify(data,null,1)],"Kaushik-GeoStamp-backup.txt",{type:"text/plain"});
+  try{ if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:"Kaushik Geo-Stamp backup"}); $("msg").textContent="Backup shared. Keep it in Google Drive."; return; } }catch(e){ if(e&&e.name==="AbortError") return; }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); $("msg").textContent="Backup saved to Downloads. Move it to Google Drive.";
+};
+$("restoreFile").addEventListener("change", async e => { const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  try{ const d=JSON.parse(await f.text()); if(!d||d.app!=="kaushik-geo-stamp") throw 0;
+    if(Array.isArray(d.addresses)){ addrs=[...new Set([...d.addresses.filter(x=>typeof x==="string"&&x.trim()).map(x=>x.trim().slice(0,220)),...addrs])].slice(0,15); store.set("ks_addrs",JSON.stringify(addrs)); }
+    if(typeof d.name==="string"&&d.name.trim()){ $("name").value=d.name.slice(0,40); store.set("ks_name",$("name").value); }
+    if(d.options&&typeof d.options==="object"){ FIELDS.forEach(([k])=>{ if(k in d.options) opt[k]=d.options[k]?1:0; }); if(THEMES[d.options.theme]) opt.theme=d.options.theme; store.set("ks_opt",JSON.stringify(opt)); }
+    if(typeof d.googleKey==="string"&&d.googleKey.trim()&&!gkey){ gkey=d.googleKey.trim(); $("gkey").value=gkey; store.set("ks_gkey",gkey); gStatus("Key restored. Close the app and open it again to start using it."); }
+    syncUI(); drawSaved(); schedule(); $("msg").textContent="Restored "+addrs.length+" saved address"+(addrs.length===1?"":"es")+" and your settings.";
+  }catch(err){ $("msg").textContent="That file is not a Kaushik Geo-Stamp backup."; } });
 let gTimer=null;
 $("gkey").value = gkey; if(gkey) gStatus("Key saved on this phone. It is used for every new photo.");
 $("gkey").oninput = () => { gkey=$("gkey").value.trim(); store.set("ks_gkey", gkey); gBad=false; gLoad=null; cache={key:null,val:null};
