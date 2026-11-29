@@ -87,7 +87,7 @@ footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margi
   <div class="mini"><canvas id="mini"></canvas><span id="miniTag"></span></div>
   <h2>Words on the stamp</h2>
   <label class="field">Name<input id="name" maxlength="40"></label>
-  <label class="field">Address<input id="addr" maxlength="120" placeholder="Filled in after you take a photo"></label>
+  <label class="field">Address<input id="addr" maxlength="220" placeholder="Filled in after you take a photo"></label>
   <label class="field">Note<input id="note" maxlength="60" placeholder="Optional, e.g. Site visit"></label>
   <div class="presets" id="presets"><button data-p="clean">Clean</button><button data-p="full">Full</button><button data-p="private">No location</button></div>
   <h2>Show on the photo</h2>
@@ -118,6 +118,15 @@ let opt = Object.assign({theme:"swarn"}, PRESETS.clean);
 try{ Object.assign(opt, JSON.parse(store.get("ks_opt","{}"))); }catch(e){}
 if(!THEMES[opt.theme]) opt.theme="swarn";
 let pos=null, liveHead=null, lastPlace=null, srcBitmap=null, S=null, lastBlob=null, blobJob=null, ver=0, watchId=null, view="home", timer=null, sample=null;
+// The phone can close the page while it is minimised. The photo and its details are kept in the
+// phone's own storage so the app comes back exactly where it was.
+const idb={ db:null,
+  open(){ return this.db||(this.db=new Promise((res,rej)=>{ const r=indexedDB.open("ks",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); })); },
+  async set(k,v){ try{ const d=await this.open(); await new Promise((res,rej)=>{ const t=d.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=res; t.onerror=()=>rej(t.error); }); }catch(e){} },
+  async get(k){ try{ const d=await this.open(); return await new Promise((res,rej)=>{ const q=d.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }catch(e){ return null; } },
+  async del(k){ try{ const d=await this.open(); d.transaction("kv","readwrite").objectStore("kv").delete(k); }catch(e){} } };
+function saveMeta(){ if(!S||!srcBitmap) return;
+  idb.set("meta",{when:S.when,coords:S.coords,addr:S.addr,wx:S.wx,alt:S.alt,head:S.head,acc:S.acc,shotAt:S.shotAt,note:$("note").value,view}); }
 function setChip(el, txt, cls){ el.textContent = txt; el.className = cls||""; }
 
 /* ---------- live sensors ---------- */
@@ -160,9 +169,10 @@ tick(); setInterval(tick, 10000);
 let cache = {key:null, val:null};
 function loadImg(src){return new Promise(res=>{const i=new Image();i.crossOrigin="anonymous";i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src;});}
 function shortAddr(j){
-  const a=j.address||{}; const loc=a.road||a.neighbourhood||a.residential||a.suburb||a.hamlet||"";
-  const sub=a.suburb||a.neighbourhood||"", city=a.city||a.town||a.village||a.county||a.state_district||"";
-  const parts=[loc, sub!==loc?sub:"", city, a.state, a.postcode].filter(Boolean);
+  const a=j.address||{}, road=[a.house_number,a.road].filter(Boolean).join(" ");
+  const place=j.name && j.name!==a.road ? j.name : "";
+  const parts=[place, a.house_name, road, a.neighbourhood, a.residential, a.quarter, a.suburb, a.city_district, a.hamlet,
+    a.city||a.town||a.village, a.county||a.state_district, a.state, a.postcode].filter(Boolean);
   const out=[...new Set(parts)].join(", ");
   return out || j.display_name || "";
 }
@@ -306,7 +316,7 @@ function stamp(g,W,H,S,ph,measure){
   if(showTime){ y+=86; tY=y; }
   if(showDate){ y+=34; dY=y; }
   if(showCoords){ y+=34; cY=y; }
-  if(addrTxt){ g.font=serif(23); aLines=wrap(g,addrTxt,tw,2); y+=29; aY=y; y+=(aLines.length-1)*25; }
+  if(addrTxt){ g.font=serif(23); aLines=wrap(g,addrTxt,tw,3); y+=29; aY=y; y+=(aLines.length-1)*25; }
   const bodyH=Math.max(showMap?294:0, showQR?qTop+qs/u+48:0, y+24, 66), rowH=cells.length?78:0;
   const shift=Math.max(0,(bodyH-20-y)/2)*u;
   const PH=(bodyH+rowH)*u, topGap=(note?76:showMap?40:0)+22;
@@ -421,7 +431,7 @@ function stamp(g,W,H,S,ph,measure){
 async function handleFile(e){
   const f=e.target.files[0]; if(!f) return; $("msg").textContent="Stamping…";
   try{
-    const ex = parseExif(await f.arrayBuffer());
+    const buf = await f.arrayBuffer(), ex = parseExif(buf);
     const bmp = await createImageBitmap(f,{imageOrientation:"from-image"});
     const when = ex.when || new Date();
     let fixp=null; if(ex.lat==null){ $("msg").textContent="Getting GPS…"; fixp=await waitFix(12000); $("msg").textContent="Stamping…"; }
@@ -436,6 +446,7 @@ async function handleFile(e){
           acc: fixp?fixp.acc:null };
 
     $("addr").value = S.addr;
+    idb.set("photo",{buf,type:f.type});
     await fontsReady(); navigate("photo");
     $("msg").textContent = coords ? (ex.lat!=null?"Used the photo's own GPS.":"Used live GPS.") : "Still searching for GPS. The location will be added by itself when it is found.";
   }catch(err){ $("msg").textContent="Could not read this photo."; }
@@ -477,7 +488,7 @@ function render(){
   const m=$("mini"), sh=Math.min(H,Math.round(W*.62)); m.width=900; m.height=Math.round(900*sh/W);
   m.getContext("2d").drawImage(c,0,H-sh,W,sh,0,0,m.width,m.height);
   $("miniTag").textContent = S ? "Your photo. Changes show here at once." : st.demo ? "Sample picture with sample values. Your settings are saved for the next photo." : "Sample picture with your live location. Settings are saved for the next photo.";
-  lastBlob=null; const v=++ver;
+  saveMeta(); lastBlob=null; const v=++ver;
   blobJob = srcBitmap ? new Promise(res=>c.toBlob(b=>{ if(v===ver) lastBlob=b; res(b); },"image/jpeg",0.93)) : null;
 }
 function schedule(){ clearTimeout(timer); timer=setTimeout(render,120); }
@@ -492,13 +503,13 @@ $("bShare").onclick=async()=>{ const b=await blob(); if(!b) return; const file=n
 /* ---------- screens and stamp details ---------- */
 function navigate(next){
   if(next==="photo" && !srcBitmap) next="home";
-  if(next==="home" && view==="photo"){ S=null; srcBitmap=null; lastBlob=null; $("note").value=""; $("addr").value=""; } // each new photo starts with an empty note
+  if(next==="home" && view==="photo"){ S=null; srcBitmap=null; lastBlob=null; $("note").value=""; $("addr").value=""; idb.del("photo"); idb.del("meta"); } // each new photo starts with an empty note
   view=next;
   for(const id of ["home","photo","details"]) $(id).hidden = id!==next;
   $("screen").textContent = next==="home"?"Camera":next==="photo"?"Stamped photo":"Stamp details";
   $("msg").textContent="";
   if(next==="details"){ $("addr").disabled=!S; $("done").textContent = S?"View photo":"Done"; }
-  if(next!=="home") fontsReady().then(render);
+  if(next!=="home") fontsReady().then(render); else saveMeta();
   window.scrollTo(0,0);
 }
 document.querySelectorAll("[data-to]").forEach(b => b.onclick = () => navigate(b.dataset.to));
@@ -523,6 +534,16 @@ $("name").oninput = () => { store.set("ks_name", $("name").value); schedule(); }
 $("note").oninput = schedule;
 $("addr").oninput = schedule;
 syncUI();
+(async()=>{ // bring back the last photo if the phone closed the page
+  const m=await idb.get("meta"), ph=await idb.get("photo"); if(!m||!ph||S) return;
+  if(Date.now()-m.shotAt > 12*3600*1000){ idb.del("photo"); idb.del("meta"); return; }
+  let bmp; try{ bmp=await createImageBitmap(new Blob([ph.buf],{type:ph.type||"image/jpeg"}),{imageOrientation:"from-image"}); }catch(e){ return; }
+  if(S) return;
+  srcBitmap=bmp; S={when:m.when,coords:m.coords,addr:m.addr||"",map:null,wx:m.wx,alt:m.alt,head:m.head,acc:m.acc,shotAt:m.shotAt};
+  $("note").value=m.note||""; $("addr").value=S.addr;
+  await fontsReady(); navigate(m.view==="details"?"details":"photo");
+  if(S.coords) fetchMap(S.coords).then(mp=>{ if(mp&&S){ S.map=mp; render(); } });
+})();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
