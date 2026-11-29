@@ -173,6 +173,9 @@ function tick(){ const d=new Date(); let h=d.getHours(); const ap=h>=12?"PM":"AM
   $("hClock").textContent=`${h}:${String(d.getMinutes()).padStart(2,"0")} ${ap}`;
   $("hDate").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}); }
 tick(); setInterval(tick, 10000);
+// keep the app's own screens upright (the installed app is also locked through its manifest)
+function lockUp(){ try{ const o=screen.orientation; if(o&&o.lock) o.lock("portrait").catch(()=>{}); }catch(e){} }
+lockUp(); document.addEventListener("click", lockUp, {once:true});
 
 /* ---------- Google Maps, optional: uses the owner's own key, kept only on this phone ---------- */
 let gkey = store.get("ks_gkey","").trim(), gLoad=null, gBad=false, gScript=false, gWhy="";
@@ -332,7 +335,7 @@ function glass(g,x,y,w,h,r){
 }
 // The photo stays whole: the stamp sits in its own band below it. ph = photo height; measure = only return the band height.
 function stamp(g,W,H,S,ph,measure){
-  const o=S.opt, ac=THEMES[o.theme].accent, u=Math.min(W,ph*0.72)/1000, when=S.when, c=S.coords;
+  const o=S.opt, ac=THEMES[o.theme].accent, u=Math.min(W,ph*(W>ph?0.95:0.72))/1000, when=S.when, c=S.coords;
   const mono=(w,s)=>`${w} ${s*u}px "JetBrains Mono", ui-monospace, monospace`;
   const disp=(w,s)=>`${w} ${s*u}px "Cinzel", "Noto Serif Devanagari", "Cormorant Garamond", Georgia, serif`;
   const serif=s=>`italic 600 ${s*u}px "Cormorant Garamond", "Noto Serif Devanagari", Georgia, serif`;
