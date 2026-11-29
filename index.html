@@ -55,6 +55,10 @@ h2{font:italic bold 15px Georgia,serif;letter-spacing:.02em;margin:16px 0 0;colo
 .field input:disabled{opacity:.55}
 #themes{display:flex;gap:10px}#themes button{width:34px;height:34px;padding:0;border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--rule)}
 #themes button.on{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+.savedBox{border-bottom:1px solid var(--rule);padding:8px 0 10px}.savedHead{display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.savedHead button{padding:6px 0;font-size:14px;letter-spacing:0;text-transform:none}
+.savedRow{display:flex;gap:8px;align-items:stretch;margin-top:8px}.savedRow .pick{flex:1;text-align:left;border-radius:10px;background:var(--field);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule);font:15px/1.35 system-ui;padding:10px 12px}
+.savedRow .pick.on{box-shadow:inset 0 0 0 2px var(--ink)}.savedRow .del{flex:none;width:44px;border-radius:10px;background:none;color:#a2402f;box-shadow:inset 0 0 0 1px var(--rule);font-size:20px;padding:0}
 footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margin:18px 0 2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:480px){main{margin:0 auto;border:0;border-radius:0;min-height:100dvh;box-shadow:none;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}}
@@ -87,7 +91,9 @@ footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margi
   <div class="mini"><canvas id="mini"></canvas><span id="miniTag"></span></div>
   <h2>Words on the stamp</h2>
   <label class="field">Name<input id="name" maxlength="40"></label>
-  <label class="field">Address<input id="addr" maxlength="220" placeholder="Filled in after you take a photo"></label>
+  <label class="field">Address<input id="addr" maxlength="220" placeholder="Found by itself, or type your own"></label>
+  <div class="savedBox"><div class="savedHead"><span>Saved addresses</span><button class="text" id="saveAddr" type="button">Save this address</button></div>
+    <div id="saved"></div><small class="hint" id="savedHint">None yet. Type or correct an address above, then tap Save this address.</small></div>
   <label class="field">Note<input id="note" maxlength="60" placeholder="Optional, e.g. Site visit"></label>
   <div class="presets" id="presets"><button data-p="clean">Clean</button><button data-p="full">Full</button><button data-p="private">No location</button></div>
   <h2>Show on the photo</h2>
@@ -120,7 +126,7 @@ const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d
 let opt = Object.assign({theme:"swarn"}, PRESETS.clean);
 try{ Object.assign(opt, JSON.parse(store.get("ks_opt","{}"))); }catch(e){}
 if(!THEMES[opt.theme]) opt.theme="swarn";
-let pos=null, liveHead=null, lastPlace=null, srcBitmap=null, S=null, lastBlob=null, blobJob=null, ver=0, watchId=null, view="home", timer=null, sample=null;
+let pos=null, liveHead=null, lastPlace=null, srcBitmap=null, S=null, lastBlob=null, blobJob=null, ver=0, watchId=null, addrPinned=false, view="home", timer=null, sample=null;
 // The phone can close the page while it is minimised. The photo and its details are kept in the
 // phone's own storage so the app comes back exactly where it was.
 const idb={ db:null,
@@ -144,7 +150,7 @@ function onFix(p){
   getPlace(pos, new Date()).then(v => { if(!v) return; lastPlace = v;
     if(v.addr) setChip($("cAddr"), v.addr, "ok");
     if(v.wx) setChip($("cWx"), `${Math.round(v.wx.temp)}°C ${wxTxt(v.wx.code).toLowerCase()}`, "ok");
-    if(late && S){ S.addr=v.addr||""; S.map=v.map; S.wx=v.wx; $("addr").value=S.addr; if(view!=="home") render(); }
+    if(late && S){ if(!S.addr){ S.addr=v.addr||""; $("addr").value=S.addr; } S.map=v.map; S.wx=v.wx; if(view!=="home") render(); }
     else if(view==="details" && !S) schedule(); });
 }
 function geoErr(e){ if(!pos) setChip($("cGps"), e.code===1 ? "Allow location access" : "Searching…", "bad"); }
@@ -165,7 +171,7 @@ let hiddenAt=0;
 document.addEventListener("visibilitychange", () => {
   if(document.hidden){ hiddenAt=Date.now(); saveMeta(); return; }
   startWatch();
-  if(S && hiddenAt && Date.now()-hiddenAt > KEEP_MS){ S=null; srcBitmap=null; lastBlob=null; $("note").value=""; $("addr").value=""; idb.del("photo"); idb.del("meta"); navigate("home"); }
+  if(S && hiddenAt && Date.now()-hiddenAt > KEEP_MS){ S=null; srcBitmap=null; lastBlob=null; $("note").value=""; $("addr").value=""; addrPinned=false; idb.del("photo"); idb.del("meta"); navigate("home"); }
 }); // the watch can stall while the camera is open
 window.addEventListener("deviceorientationabsolute", e => { if(e.alpha!=null) liveHead=(360-e.alpha)%360; }, true);
 window.addEventListener("deviceorientation", e => { if(e.webkitCompassHeading!=null) liveHead=e.webkitCompassHeading; else if(e.absolute && e.alpha!=null) liveHead=(360-e.alpha)%360; }, true);
@@ -494,7 +500,8 @@ async function handleFile(e){
           head: ex.dir!=null?ex.dir:(ex.lat==null?liveHead:null),
           acc: fixp?fixp.acc:null };
 
-    $("addr").value = S.addr;
+    if(addrPinned && $("addr").value.trim()) S.addr=$("addr").value.trim(); else $("addr").value = S.addr; // an address chosen before the photo wins
+    addrPinned=false;
     idb.set("photo",{buf,type:f.type});
     if(slow){ const mine=S; job.then(v=>{ if(!v||S!==mine) return; if(!S.addr&&v.addr){ S.addr=v.addr; $("addr").value=v.addr; } if(!S.map&&v.map) S.map=v.map; if(!S.wx&&recent&&v.wx) S.wx=v.wx; if(view!=="home") render(); }); }
     await fontsReady(); navigate("photo");
@@ -523,7 +530,7 @@ function current(){
 function render(){
   const src=srcBitmap||sampleCanvas(), st=current();
   st.opt=opt; st.name=$("name").value.trim(); st.note=$("note").value.trim();
-  if(S) S.addr=$("addr").value;
+  if(S) S.addr=$("addr").value; else if(addrPinned) st.addr=$("addr").value;
   const MAX=3200, s=Math.min(1,MAX/Math.max(src.width,src.height));
   const W=Math.round(src.width*s), P=Math.round(src.height*s);
   const c=$("out"), g=c.getContext("2d"), band=stamp(g,W,P,st,P,true), H=P+band;
@@ -553,12 +560,12 @@ $("bShare").onclick=async()=>{ const b=await blob(); if(!b) return; const file=n
 /* ---------- screens and stamp details ---------- */
 function navigate(next){
   if(next==="photo" && !srcBitmap) next="home";
-  if(next==="home" && view==="photo"){ S=null; srcBitmap=null; lastBlob=null; $("note").value=""; $("addr").value=""; idb.del("photo"); idb.del("meta"); } // each new photo starts with an empty note
+  if(next==="home" && view==="photo"){ S=null; srcBitmap=null; lastBlob=null; $("note").value=""; $("addr").value=""; addrPinned=false; idb.del("photo"); idb.del("meta"); } // each new photo starts with an empty note
   view=next;
   for(const id of ["home","photo","details"]) $(id).hidden = id!==next;
   $("screen").textContent = next==="home"?"Camera":next==="photo"?"Stamped photo":"Stamp details";
   $("msg").textContent="";
-  if(next==="details"){ $("addr").disabled=!S; $("done").textContent = S?"View photo":"Done"; }
+  if(next==="details"){ $("done").textContent = S?"View photo":"Done"; drawSaved(); }
   if(next!=="home") fontsReady().then(render); else saveMeta();
   window.scrollTo(0,0);
 }
@@ -582,7 +589,20 @@ Object.keys(THEMES).forEach(t => { const b=document.createElement("button"); b.d
 $("name").value = store.get("ks_name", HINDI);
 $("name").oninput = () => { store.set("ks_name", $("name").value); schedule(); };
 $("note").oninput = schedule;
-$("addr").oninput = schedule;
+$("addr").oninput = () => { if(!S) addrPinned=!!$("addr").value.trim(); drawSaved(); schedule(); };
+// saved addresses: kept on this phone, one tap to use
+let addrs=[]; try{ addrs=JSON.parse(store.get("ks_addrs","[]"))||[]; }catch(e){}
+function drawSaved(){ const box=$("saved"), cur=$("addr").value.trim(); box.textContent="";
+  addrs.forEach((a,i)=>{ const row=document.createElement("div"); row.className="savedRow";
+    const b=document.createElement("button"); b.type="button"; b.className="pick"+(a===cur?" on":""); b.textContent=a;
+    b.onclick=()=>{ $("addr").value=a; if(S) S.addr=a; else addrPinned=true; drawSaved(); schedule(); $("msg").textContent=S?"Address put on this photo.":"This address will be used for your next photo."; };
+    const x=document.createElement("button"); x.type="button"; x.className="del"; x.textContent="×"; x.setAttribute("aria-label","Remove saved address");
+    x.onclick=()=>{ addrs.splice(i,1); store.set("ks_addrs",JSON.stringify(addrs)); drawSaved(); };
+    row.append(b,x); box.appendChild(row); });
+  $("savedHint").hidden=addrs.length>0; }
+$("saveAddr").onclick=()=>{ const v=$("addr").value.trim(); if(!v){ $("msg").textContent="Type an address first, then save it."; return; }
+  addrs=[v,...addrs.filter(a=>a!==v)].slice(0,15); store.set("ks_addrs",JSON.stringify(addrs)); drawSaved(); $("msg").textContent="Address saved."; };
+drawSaved();
 let gTimer=null;
 $("gkey").value = gkey; if(gkey) gStatus("Key saved on this phone. It is used for every new photo.");
 $("gkey").oninput = () => { gkey=$("gkey").value.trim(); store.set("ks_gkey", gkey); gBad=false; gLoad=null; cache={key:null,val:null};
