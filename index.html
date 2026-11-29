@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;700&family=Noto+Serif+Devanagari:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@500;600&family=JetBrains+Mono:wght@500;700&family=Noto+Serif+Devanagari:wght@600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#193e38;--paper:#f8f4e8;--rule:#cbc8b7;--field:#efecdf;--amber:#b77626;--night:#151924}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
@@ -322,7 +322,7 @@ function curved(g,unit,cx,cy,r,font,color){
   g.restore();
 }
 function fontsReady(){
-  const loads=['600 20px "Cormorant Garamond"','italic 600 20px "Cormorant Garamond"','500 20px "JetBrains Mono"','700 20px "JetBrains Mono"','600 20px "Noto Serif Devanagari"','700 20px "Cinzel"'].map(f=>document.fonts.load(f,"Aa कौ"));
+  const loads=['500 20px "Inter"','600 20px "Inter"','500 20px "JetBrains Mono"','700 20px "JetBrains Mono"','600 20px "Noto Serif Devanagari"','700 20px "Cinzel"'].map(f=>document.fonts.load(f,"Aa कौ"));
   return Promise.race([Promise.all(loads), sleep(2500)]);
 }
 
@@ -348,7 +348,7 @@ function stamp(g,W,H,S,ph,measure){
   const o=S.opt, ac=THEMES[o.theme].accent, u=Math.min(W,ph*(W>ph?0.95:0.72))/1000, when=S.when, c=S.coords;
   const mono=(w,s)=>`${w} ${s*u}px "JetBrains Mono", ui-monospace, monospace`;
   const disp=(w,s)=>`${w} ${s*u}px "Cinzel", "Noto Serif Devanagari", "Cormorant Garamond", Georgia, serif`;
-  const serif=s=>`italic 600 ${s*u}px "Cormorant Garamond", "Noto Serif Devanagari", Georgia, serif`;
+  const clean=(s,w)=>`${w||500} ${s*u}px "Inter", "Noto Sans Devanagari", "Noto Serif Devanagari", system-ui, sans-serif`;
   const ls=px=>{ if("letterSpacing" in g) g.letterSpacing=px*u+"px"; };
   g.textBaseline="alphabetic"; g.textAlign="left";
 
@@ -372,7 +372,7 @@ function stamp(g,W,H,S,ph,measure){
   if(showTime){ y+=86; tY=y; }
   if(showDate){ y+=34; dY=y; }
   if(showCoords){ y+=34; cY=y; }
-  if(addrTxt){ g.font=serif(23); aLines=wrap(g,addrTxt,tw,3); y+=29; aY=y; y+=(aLines.length-1)*25; }
+  if(addrTxt){ g.font=clean(19.5); aLines=wrap(g,addrTxt,tw,3); y+=30; aY=y; y+=(aLines.length-1)*26; }
   const bodyH=Math.max(showMap?294:0, showQR?qTop+qs/u+48:0, y+24, 66), rowH=cells.length?78:0;
   const shift=Math.max(0,(bodyH-20-y)/2)*u;
   const PH=(bodyH+rowH)*u, topGap=(note?76:showMap?40:0)+22;
@@ -437,14 +437,14 @@ function stamp(g,W,H,S,ph,measure){
   // note tab: its own glass strip above the panel, only when a note is typed
   if(note){ const nh=52*u, ny=pt-nh-12*u, maxW=x1-tx;
     g.font=mono(700,11); ls(2.2); const lw=g.measureText("NOTE").width; ls(0);
-    const fixed=22*u+lw+14*u+14*u+24*u; let ns=28; const nf=()=>{g.font=serif(ns);}; nf();
+    const fixed=22*u+lw+14*u+14*u+24*u; let ns=22; const nf=()=>{g.font=clean(ns,600);}; nf();
     while(g.measureText(note).width>maxW-fixed && ns>14){ns-=.5; nf();}
     const nw=Math.min(maxW,g.measureText(note).width+fixed);
     glass(g,Math.round(tx),Math.round(ny),Math.round(nw),Math.round(nh),nh/2);
     rr(g,tx,ny,nw,nh,nh/2); g.fillStyle="rgba(9,12,28,.68)"; g.fill(); g.strokeStyle=ac; g.lineWidth=1.4*u; g.globalAlpha=.9; g.stroke(); g.globalAlpha=1;
     g.fillStyle=ac; g.font=mono(700,11); ls(2.2); g.fillText("NOTE",tx+22*u,ny+nh/2+4*u); ls(0);
     g.globalAlpha=.6; g.lineWidth=1.2*u; g.beginPath(); g.moveTo(tx+22*u+lw+14*u,ny+13*u); g.lineTo(tx+22*u+lw+14*u,ny+nh-13*u); g.stroke(); g.globalAlpha=1;
-    nf(); g.fillStyle="#fff"; g.save(); g.beginPath(); g.rect(tx,ny,nw-16*u,nh); g.clip(); g.fillText(note,tx+22*u+lw+28*u,ny+nh/2+ns*.3*u); g.restore(); }
+    nf(); g.fillStyle="#fff"; g.save(); g.beginPath(); g.rect(tx,ny,nw-16*u,nh); g.clip(); g.fillText(note,tx+22*u+lw+28*u,ny+nh/2+ns*.35*u); g.restore(); }
 
   // QR + ref
   if(showQR){ const qy=pt+qTop*u;
@@ -468,8 +468,8 @@ function stamp(g,W,H,S,ph,measure){
     g.fillStyle="rgba(255,255,255,.93)"; ls(3); fit(dateTxt,500,18,11); g.fillText(dateTxt,tx,pt+dY*u+shift); ls(0); }
   if(showCoords){ const coordTxt=`${fmtDMS(c.lat,"N","S")}   ${fmtDMS(c.lon,"E","W")}`;
     g.fillStyle=ac; fit(coordTxt,500,19.5,11); g.fillText(coordTxt,tx,pt+cY*u+shift); }
-  if(addrTxt){ g.fillStyle="rgba(255,255,255,.88)"; g.font=serif(23);
-    aLines.forEach((l,i)=>g.fillText(l,tx,pt+aY*u+shift+i*25*u)); }
+  if(addrTxt){ g.fillStyle="rgba(255,255,255,.95)"; g.font=clean(19.5);
+    aLines.forEach((l,i)=>g.fillText(l,tx,pt+aY*u+shift+i*26*u)); }
   g.restore();
 
   // instrument row: only the readings that are on and available
