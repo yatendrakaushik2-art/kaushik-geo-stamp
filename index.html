@@ -18,7 +18,7 @@
 body{margin:0;background:#ecebdd;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 main{max-width:450px;margin:clamp(0px,3vh,32px) auto;background:var(--paper);border:4px solid var(--ink);border-radius:24px;padding:16px;box-shadow:4px 5px #cbd0c3}
 header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);padding:0 3px 10px;margin-bottom:12px}
-h1{font:bold italic 28px Georgia,serif;margin:0;line-height:1.1}
+h1{font:bold italic clamp(20px,6.2vw,28px) Georgia,serif;margin:0;line-height:1.1;white-space:nowrap}
 header small{display:block;font:600 13px "Noto Serif Devanagari",serif;color:var(--amber);margin-top:3px}
 #screen{font-size:12px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
 .frame{position:relative;display:block;aspect-ratio:1/1;overflow:hidden;background:radial-gradient(120% 90% at 30% 10%,#27334f,var(--night) 70%);color:#fffaf0;cursor:pointer;border-radius:6px}
@@ -259,8 +259,9 @@ function glass(g,x,y,w,h,r){
     g.save(); rr(g,x,y,w,h,r); g.clip(); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(b,x,y,w,h); g.restore();
   }catch(e){}
 }
-function stamp(g,W,H,S){
-  const o=S.opt, ac=THEMES[o.theme].accent, u=Math.min(W,H*0.72)/1000, when=S.when, c=S.coords;
+// The photo stays whole: the stamp sits in its own band below it. ph = photo height; measure = only return the band height.
+function stamp(g,W,H,S,ph,measure){
+  const o=S.opt, ac=THEMES[o.theme].accent, u=Math.min(W,ph*0.72)/1000, when=S.when, c=S.coords;
   const mono=(w,s)=>`${w} ${s*u}px "JetBrains Mono", ui-monospace, monospace`;
   const disp=(w,s)=>`${w} ${s*u}px "Cinzel", "Noto Serif Devanagari", "Cormorant Garamond", Georgia, serif`;
   const serif=s=>`italic 600 ${s*u}px "Cormorant Garamond", "Noto Serif Devanagari", Georgia, serif`;
@@ -277,11 +278,7 @@ function stamp(g,W,H,S){
   if(o.acc&&c) cells.push(["ACCURACY",S.acc!=null?`±${Math.round(S.acc)} m`:"EXIF GPS"]);
   if(o.plus&&c) cells.push(["PLUS CODE",plusCode(c.lat,c.lon)]);
 
-  // viewfinder corners on the photo
-  g.save(); g.strokeStyle=ac; g.lineWidth=2.4*u; g.lineCap="round"; g.lineJoin="round"; g.globalAlpha=.85; g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=6*u;
-  const cm=30*u, cl=52*u;
-  g.beginPath(); g.moveTo(cm,cm+cl); g.lineTo(cm,cm); g.lineTo(cm+cl,cm); g.moveTo(W-cm-cl,cm); g.lineTo(W-cm,cm); g.lineTo(W-cm,cm+cl); g.stroke(); g.restore();
-  if(!(showMap||showName||showQR||showTime||showDate||showCoords||addrTxt||note||cells.length)) return;
+  if(!(showMap||showName||showQR||showTime||showDate||showCoords||addrTxt||note||cells.length)) return 0;
 
   // layout: everything flows, so the panel is only as tall as what is switched on
   const mb=30*u, X0=Math.round(28*u), X1=Math.round(W-28*u), PW=X1-X0, pad=26*u, x0=X0+pad, x1=X1-pad, rad=28*u;
@@ -294,11 +291,11 @@ function stamp(g,W,H,S){
   if(addrTxt){ g.font=serif(23); aLines=wrap(g,addrTxt,tw,2); y+=29; aY=y; y+=(aLines.length-1)*25; }
   const bodyH=Math.max(showMap?294:0, showQR?qTop+qs/u+48:0, y+24, 66), rowH=cells.length?78:0;
   const shift=Math.max(0,(bodyH-20-y)/2)*u;
-  const PH=(bodyH+rowH)*u, pt=Math.round(H-mb-PH), cx=x0+R, cy=pt+122*u;
+  const PH=(bodyH+rowH)*u, topGap=(note?76:showMap?40:0)+22;
+  if(measure) return Math.round(mb+PH+topGap*u);
+  const pt=Math.round(H-mb-PH), cx=x0+R, cy=pt+122*u;
 
-  // soft ground shade, then the frosted glass panel
-  const sg=g.createLinearGradient(0,pt-140*u,0,H); sg.addColorStop(0,"rgba(4,6,16,0)"); sg.addColorStop(1,"rgba(4,6,16,.6)");
-  g.fillStyle=sg; g.fillRect(0,pt-140*u,W,H-(pt-140*u));
+  // frosted glass panel
   glass(g,X0,pt,PW,Math.round(PH),rad);
   g.save(); rr(g,X0,pt,PW,PH,rad); g.clip();
   const tg=g.createLinearGradient(0,pt,0,pt+PH); tg.addColorStop(0,"rgba(9,12,28,.60)"); tg.addColorStop(1,"rgba(9,12,28,.84)");
@@ -447,9 +444,16 @@ function render(){
   st.opt=opt; st.name=$("name").value.trim(); st.note=$("note").value.trim();
   if(S) S.addr=$("addr").value;
   const MAX=3200, s=Math.min(1,MAX/Math.max(src.width,src.height));
-  const W=Math.round(src.width*s), H=Math.round(src.height*s);
-  const c=$("out"); c.width=W; c.height=H; const g=c.getContext("2d");
-  g.drawImage(src,0,0,W,H); stamp(g,W,H,st);
+  const W=Math.round(src.width*s), P=Math.round(src.height*s);
+  const c=$("out"), g=c.getContext("2d"), band=stamp(g,W,P,st,P,true), H=P+band;
+  c.width=W; c.height=H;
+  if(band){ // band background: the foot of the photo, blurred and darkened, so it belongs to the picture
+    const f=Math.min(1,band/P), pad=Math.round(W*.06);
+    g.save(); g.beginPath(); g.rect(0,P,W,band); g.clip(); g.fillStyle="#0b0f1e"; g.fillRect(0,P,W,band);
+    try{ g.filter=`blur(${Math.round(W*.03)}px)`; g.drawImage(src,0,src.height*(1-f),src.width,src.height*f,-pad,P-pad,W+2*pad,band+2*pad); g.filter="none"; }catch(e){}
+    g.fillStyle="rgba(8,10,22,.62)"; g.fillRect(0,P,W,band); g.restore();
+    g.fillStyle=THEMES[opt.theme].accent; g.globalAlpha=.7; g.fillRect(0,P,W,Math.max(2,Math.round(W/600))); g.globalAlpha=1; }
+  g.drawImage(src,0,0,W,P); if(band) stamp(g,W,H,st,P,false);
   const m=$("mini"), sh=Math.min(H,Math.round(W*.62)); m.width=900; m.height=Math.round(900*sh/W);
   m.getContext("2d").drawImage(c,0,H-sh,W,sh,0,0,m.width,m.height);
   $("miniTag").textContent = S ? "Your photo. Changes show here at once." : st.demo ? "Sample picture with sample values. Your settings are saved for the next photo." : "Sample picture with your live location. Settings are saved for the next photo.";
