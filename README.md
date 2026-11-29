@@ -6,6 +6,12 @@ Photo geo-stamp web app by Dr. Yatendra Kaushik. It stamps a photo with a map, t
 
 On Android Chrome: open the link, tap the menu (three dots), then "Add to Home screen" / "Install app".
 
+## How it works
+- Camera screen: tap the frame or the round button for a full quality camera photo, or pick one from the gallery
+- Stamped photo: Share or Save
+- Stamp details: switch each item on or off (time, date, address, coordinates, map, name, note, QR, temperature, heading, altitude, accuracy, plus code), edit the name, address and note, pick the stamp colour. Choices are remembered on the phone.
+- Interface style adapted from the Yahaan place-camera study
+
 ## Files
 - `index.html` : the app (single file) plus the install hooks
 - `manifest.webmanifest`, `sw.js`, `icons/` : what makes it installable

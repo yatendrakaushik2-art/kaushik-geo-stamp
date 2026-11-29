@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Kaushik Geo-Stamp</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#193e38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -13,117 +13,130 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=JetBrains+Mono:wght@500;700&family=Noto+Serif+Devanagari:wght@600&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#0b1020;--gold:#e8c46a;--paper:#f3ead3;--mute:#8d93a8}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;background:radial-gradient(120% 80% at 50% 0%,#18213f 0%,var(--ink) 60%);color:#fff;font-family:Georgia,serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
-header{text-align:center;padding:26px 0 10px}
-header .hi{font-family:"Noto Serif Devanagari",serif;color:var(--gold);font-size:15px;letter-spacing:.5px;opacity:.85}
-header h1{font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-weight:600;font-size:34px;margin:2px 0 0;color:var(--paper)}
-header .rule{width:70px;height:1px;background:var(--gold);margin:10px auto 0;opacity:.7}
-.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:14px 0}
-.chip{font:500 12px "JetBrains Mono",ui-monospace,monospace;padding:7px 12px;border-radius:99px;border:1px solid #2a3358;background:#111833;color:var(--mute)}
-.chip.ok{color:var(--gold);border-color:#6d5a2a}
-.chip.bad{color:#ff8a7a;border-color:#6b3028}
-.themes{display:flex;gap:10px;justify-content:center;margin:6px 0 18px}
-.themes button{font:600 13px Georgia,serif;padding:9px 16px;border-radius:12px;border:1px solid #2a3358;background:#111833;color:#cfd3e2}
-.themes button.on{border-color:var(--gold);color:var(--gold)}
-.shutter{display:block;margin:8px auto;width:104px;height:104px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;position:relative}
-.shutter::before{content:"";width:84px;height:84px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f7e2a0,#c9953a)}
-.shutter span{position:absolute;font:700 10px "JetBrains Mono",monospace;color:#2b1d05;letter-spacing:1.5px}
-.cap{text-align:center;color:var(--mute);font-size:13px;margin:6px 0 18px}
-input[type=file]{display:none}
-.prev{margin:0 auto;max-width:520px}
-canvas{width:100%;border-radius:14px;display:none;box-shadow:0 14px 40px #0008}
-.actions{display:none;gap:10px;max-width:520px;margin:14px auto 30px}
-.actions button{flex:1;font:600 15px Georgia,serif;padding:14px;border-radius:14px;border:1px solid var(--gold);background:transparent;color:var(--gold)}
-.actions button.fill{background:var(--gold);color:#241a05}
-.note{text-align:center;color:var(--mute);font-size:12px;margin:10px 0 24px;min-height:16px}
-
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.noteField{display:block;margin:0 auto 14px;width:min(320px,90%);padding:11px 14px;border-radius:12px;border:1px solid #2a3358;background:#111833;color:#f3ead3;font:500 14px Georgia,serif;text-align:center}
-button,input,label.shutter{touch-action:manipulation}
-img,video,iframe,embed,canvas{max-width:100%;height:auto}
-.chip{overflow-wrap:anywhere}
-.themes{flex-wrap:wrap}
-@media (max-width:640px){
-  body{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
-  header .hi{font-size:16px}
-  header h1{font-size:clamp(26px,8vw,34px)}
-  .chip{font-size:14px}
-  .themes button{min-width:88px;min-height:44px;font-size:16px}
-  .cap,.note{font-size:16px}
-  .noteField{font-size:16px;min-height:48px}
-  .actions button{font-size:16px;min-height:48px}
-}
+:root{color-scheme:light;--ink:#193e38;--paper:#f8f4e8;--rule:#cbc8b7;--field:#efecdf;--amber:#b77626;--night:#151924}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;background:#ecebdd;color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:450px;margin:clamp(0px,3vh,32px) auto;background:var(--paper);border:4px solid var(--ink);border-radius:24px;padding:16px;box-shadow:4px 5px #cbd0c3}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);padding:0 3px 10px;margin-bottom:12px}
+h1{font:bold italic 28px Georgia,serif;margin:0;line-height:1.1}
+header small{display:block;font:600 13px "Noto Serif Devanagari",serif;color:var(--amber);margin-top:3px}
+#screen{font-size:12px;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.frame{position:relative;display:block;aspect-ratio:1/1;overflow:hidden;background:radial-gradient(120% 90% at 30% 10%,#27334f,var(--night) 70%);color:#fffaf0;cursor:pointer;border-radius:6px}
+.frame i{position:absolute;width:34px;height:34px;border:2px solid #d7b66d;opacity:.85}
+.frame i:nth-child(1){top:14px;left:14px;border-right:0;border-bottom:0}.frame i:nth-child(2){top:14px;right:14px;border-left:0;border-bottom:0}
+.frame i:nth-child(3){bottom:14px;left:14px;border-right:0;border-top:0}.frame i:nth-child(4){bottom:14px;right:14px;border-left:0;border-top:0}
+.readout{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:0 24px}
+.readout b{font:bold 56px Georgia,serif;line-height:1}.readout span{font:12px ui-monospace,monospace;letter-spacing:.14em;text-transform:uppercase;color:#d7b66d}
+.readout em{font:italic 15px Georgia,serif;opacity:.85;margin-top:10px}
+.row,.field{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--rule);padding:10px 0;min-height:46px}
+.row output,.row .v{font-size:14px;text-align:right;overflow-wrap:anywhere}
+output.ok{color:var(--ink);font-weight:600}output.bad{color:#a2402f}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 6px}.controls>*{flex:1}
+#shutter{flex:none;width:68px;height:68px;border-radius:50%;background:var(--ink);border:4px solid var(--paper);outline:2px solid var(--ink);cursor:pointer}
+button,.btn{border:0;border-radius:99px;background:var(--ink);color:#fff;font:600 15px system-ui;padding:13px 16px;cursor:pointer;text-align:center;touch-action:manipulation;display:inline-block}
+button:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.light{background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.text{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+small.hint,#msg{color:#4f6359;font-size:13px}#msg{margin:8px 0 0;min-height:18px}
+.buttons{display:flex;gap:10px;margin:14px 0 4px}.buttons>*{flex:1}
+#out{display:block;width:100%;height:auto;border-radius:6px;background:var(--night)}
+.mini{position:sticky;top:0;z-index:5;background:var(--paper);padding-bottom:8px;border-bottom:1px solid var(--rule)}
+.mini canvas{display:block;width:100%;height:auto;border-radius:6px;background:var(--night)}
+.mini span{display:block;font-size:12px;color:#4f6359;margin-top:4px}
+.presets{display:flex;gap:8px;padding:12px 0 4px}.presets button{flex:1;padding:10px 6px;font-size:14px;background:var(--field);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule)}
+.presets button.on{background:var(--ink);color:#fff;box-shadow:none}
+h2{font:italic bold 15px Georgia,serif;letter-spacing:.02em;margin:16px 0 0;color:#4f6359}
+.sw{cursor:pointer}.sw input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;border-radius:99px;background:var(--rule);position:relative;margin:0;transition:background .15s;cursor:pointer}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked{background:var(--ink)}.sw input:checked::after{transform:translateX(20px)}
+.sw span small{display:block;font-size:12px;color:#4f6359}
+.field{flex-direction:column;align-items:stretch;gap:6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+.field input{font:16px system-ui;letter-spacing:0;text-transform:none;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:8px;padding:10px;width:100%}
+.field input:disabled{opacity:.55}
+#themes{display:flex;gap:10px}#themes button{width:34px;height:34px;padding:0;border-radius:50%;box-shadow:0 0 0 2px var(--paper),0 0 0 3px var(--rule)}
+#themes button.on{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink)}
+footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margin:18px 0 2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:480px){main{margin:0 auto;border:0;border-radius:0;min-height:100dvh;box-shadow:none;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
 <body>
-<header>
-  <div class="hi">डॉ येतेंद्र कौशिक</div>
-  <h1>Kaushik Geo-Stamp</h1>
-  <div class="rule"></div>
-</header>
+<main>
+<header><div><h1>Kaushik Geo-Stamp</h1><small>डॉ येतेंद्र कौशिक</small></div><span id="screen">Camera</span></header>
 
-<div class="chips">
-  <div class="chip" id="cGps">GPS: finding…</div>
-  <div class="chip" id="cAddr">Address: waiting</div>
-  <div class="chip" id="cWx">Weather: waiting</div>
-</div>
+<section id="home">
+  <label class="frame" for="cam"><i></i><i></i><i></i><i></i>
+    <div class="readout"><b id="hClock"></b><span id="hDate"></span><em>Tap to open camera</em></div></label>
+  <div class="row">Location <output id="cGps">Finding…</output></div>
+  <div class="row">Address <output id="cAddr">Waiting</output></div>
+  <div class="row">Weather <output id="cWx">Waiting</output></div>
+  <div class="controls"><label class="btn text" for="pick">Gallery</label><label id="shutter" for="cam"><span class="sr">Open camera</span></label><button class="text" data-to="details">Stamp details</button></div>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="pick" accept="image/*" hidden>
+  <small class="hint">Full quality camera photo. Address, map and weather need internet.</small>
+</section>
 
-<div class="themes" id="themes">
-  <button data-t="swarn" class="on">Swarn</button>
-  <button data-t="kesar">Kesar</button>
-  <button data-t="neel">Neel</button>
-</div>
+<section id="photo" hidden>
+  <canvas id="out"></canvas>
+  <div class="buttons"><button id="bShare">Share</button><button id="bSave" class="light">Save</button></div>
+  <div class="buttons"><button class="text" data-to="details">Edit stamp</button><button class="text" data-to="home">New photo</button></div>
+</section>
 
-<label for="note" class="sr">Note to print on the stamp</label>
-<input type="text" id="note" class="noteField" maxlength="40" placeholder="Note on stamp (optional)">
-<label class="shutter" for="cam"><span>CAPTURE</span></label>
-<input type="file" id="cam" accept="image/*" capture="environment">
-<div class="cap">Opens your phone camera at full quality</div>
+<section id="details" hidden>
+  <div class="mini"><canvas id="mini"></canvas><span id="miniTag"></span></div>
+  <div class="presets" id="presets"><button data-p="clean">Clean</button><button data-p="full">Full</button><button data-p="private">No location</button></div>
+  <h2>Show on the photo</h2>
+  <div id="toggles"></div>
+  <h2>Words on the stamp</h2>
+  <label class="field">Name<input id="name" maxlength="40"></label>
+  <label class="field">Address<input id="addr" maxlength="120" placeholder="Filled in after you take a photo"></label>
+  <label class="field">Note<input id="note" maxlength="60" placeholder="Optional, e.g. Site visit"></label>
+  <div class="row">Stamp colour <span id="themes"></span></div>
+  <div class="buttons"><button id="done">Done</button></div>
+</section>
 
-<div class="prev"><canvas id="out"></canvas></div>
-<div class="actions" id="actions">
-  <button class="fill" id="bSave">Save photo</button>
-  <button id="bShare">Share</button>
-</div>
-<div class="note" id="msg"></div>
-<div class="madeby" style="text-align:center;font-size:12px;letter-spacing:.06em;color:var(--mute);margin:26px 0 10px">Made with love by Dr. Yatendra</div>
-
+<p id="msg" role="status"></p>
+<footer>Made with love by Dr. Yatendra</footer>
+</main>
 <script>
 const NAME = "Dr. Yatendra Kaushik";
 const HINDI = "डॉ येतेंद्र कौशिक";
 const THEMES = { swarn:{accent:"#e8c46a"}, kesar:{accent:"#ff9d3d"}, neel:{accent:"#86d4ff"} };
-let theme = "swarn", pos = null, liveHead = null, batt = null, srcBitmap = null, S = null, lastBlob = null;
+const FIELDS = [["time","Time"],["date","Day and date"],["addr","Address"],["coords","Coordinates"],["map","Map with compass ring"],["name","Name"],["note","Note"],
+  ["qr","QR code","Opens the spot in Google Maps"],["temp","Temperature"],["head","Heading"],["alt","Altitude"],["acc","GPS accuracy"],["plus","Plus code"]];
+const PRESETS = {
+  clean:  {time:1,date:1,addr:1,coords:1,map:1,name:1,note:1,qr:0,temp:0,head:0,alt:0,acc:0,plus:0},
+  full:   {time:1,date:1,addr:1,coords:1,map:1,name:1,note:1,qr:1,temp:1,head:1,alt:1,acc:1,plus:1},
+  private:{time:1,date:1,addr:0,coords:0,map:0,name:1,note:1,qr:0,temp:1,head:0,alt:0,acc:0,plus:0}
+};
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const withTimeout = (p, ms) => Promise.race([p, sleep(ms).then(() => null)]);
-
-try{ $("note").value = localStorage.getItem("ks_note") || ""; }catch(e){}
-$("note").addEventListener("input", () => { try{ localStorage.setItem("ks_note", $("note").value); }catch(e){} });
-
-document.querySelectorAll("#themes button").forEach(b => b.onclick = () => {
-  theme = b.dataset.t;
-  document.querySelectorAll("#themes button").forEach(x => x.classList.toggle("on", x === b));
-  if (srcBitmap && S) render();
-});
-
-function setChip(el, txt, cls){ el.textContent = txt; el.className = "chip " + (cls||""); }
-function dist(a,b){const R=6371000,t=Math.PI/180,dl=(b.lat-a.lat)*t,dn=(b.lon-a.lon)*t;
-  const x=Math.sin(dl/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x));}
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:v; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+let opt = Object.assign({theme:"swarn"}, PRESETS.clean);
+try{ Object.assign(opt, JSON.parse(store.get("ks_opt","{}"))); }catch(e){}
+if(!THEMES[opt.theme]) opt.theme="swarn";
+let pos=null, liveHead=null, lastPlace=null, srcBitmap=null, S=null, lastBlob=null, blobJob=null, ver=0, view="home", timer=null, sample=null;
+function setChip(el, txt, cls){ el.textContent = txt; el.className = cls||""; }
 
 /* ---------- live sensors ---------- */
-if (!navigator.geolocation) setChip($("cGps"), "GPS not supported", "bad");
+if (!navigator.geolocation) setChip($("cGps"), "Not supported", "bad");
 else navigator.geolocation.watchPosition(p => {
   pos = {lat:p.coords.latitude, lon:p.coords.longitude, acc:p.coords.accuracy, alt:p.coords.altitude};
-  setChip($("cGps"), `GPS ±${Math.round(pos.acc)} m`, "ok");
-  getPlace(pos, new Date());
-}, e => setChip($("cGps"), e.code===1 ? "Allow location access" : "GPS unavailable", "bad"),
+  setChip($("cGps"), `Found, ±${Math.round(pos.acc)} m`, "ok");
+  getPlace(pos, new Date()).then(v => { if(!v) return; lastPlace = v;
+    if(v.addr) setChip($("cAddr"), v.addr, "ok");
+    if(v.wx) setChip($("cWx"), `${Math.round(v.wx.temp)}°C ${wxTxt(v.wx.code).toLowerCase()}`, "ok");
+    if(view==="details" && !S) schedule(); });
+}, e => setChip($("cGps"), e.code===1 ? "Allow location access" : "Unavailable", "bad"),
   {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
 window.addEventListener("deviceorientationabsolute", e => { if(e.alpha!=null) liveHead=(360-e.alpha)%360; }, true);
 window.addEventListener("deviceorientation", e => { if(e.webkitCompassHeading!=null) liveHead=e.webkitCompassHeading; else if(e.absolute && e.alpha!=null) liveHead=(360-e.alpha)%360; }, true);
-try{ navigator.getBattery && navigator.getBattery().then(b => { batt = b; }); }catch(e){}
+function tick(){ const d=new Date(); let h=d.getHours(); const ap=h>=12?"PM":"AM"; h=h%12||12;
+  $("hClock").textContent=`${h}:${String(d.getMinutes()).padStart(2,"0")} ${ap}`;
+  $("hDate").textContent=d.toLocaleDateString("en-GB",{weekday:"long",day:"2-digit",month:"long",year:"numeric"}); }
+tick(); setInterval(tick, 10000);
 
 /* ---------- place data: address, map, weather ---------- */
 let cache = {key:null, val:null};
@@ -247,17 +260,41 @@ function glass(g,x,y,w,h,r){
   }catch(e){}
 }
 function stamp(g,W,H,S){
-  const th=THEMES[theme], ac=th.accent, u=Math.min(W,H*0.72)/1000, when=S.when, c=S.coords;
+  const o=S.opt, ac=THEMES[o.theme].accent, u=Math.min(W,H*0.72)/1000, when=S.when, c=S.coords;
   const mono=(w,s)=>`${w} ${s*u}px "JetBrains Mono", ui-monospace, monospace`;
   const disp=(w,s)=>`${w} ${s*u}px "Cinzel", "Noto Serif Devanagari", "Cormorant Garamond", Georgia, serif`;
+  const serif=s=>`italic 600 ${s*u}px "Cormorant Garamond", "Noto Serif Devanagari", Georgia, serif`;
   const ls=px=>{ if("letterSpacing" in g) g.letterSpacing=px*u+"px"; };
-  const PH=372*u, mb=30*u, X0=Math.round(28*u), X1=Math.round(W-28*u), pt=Math.round(H-mb-PH), PW=X1-X0, pad=26*u, x0=X0+pad, x1=X1-pad, rad=28*u;
   g.textBaseline="alphabetic"; g.textAlign="left";
+
+  // what is switched on and actually available
+  const showMap=!!o.map, showName=!!(o.name&&S.name), showQR=!!(o.qr&&c&&typeof qrcode==="function");
+  const showTime=!!o.time, showDate=!!o.date, showCoords=!!(o.coords&&c), addrTxt=o.addr?(S.addr||"").trim():"", note=o.note?(S.note||""):"", wx=S.wx;
+  const cells=[];
+  if(o.temp&&wx) cells.push(["TEMPERATURE",`${Math.round(wx.temp)}°C ${wxTxt(wx.code)}`]);
+  if(o.head&&S.head!=null) cells.push(["HEADING",headTxt(S.head)]);
+  if(o.alt&&S.alt!=null) cells.push(["ALTITUDE",`${Math.round(S.alt)} m`]);
+  if(o.acc&&c) cells.push(["ACCURACY",S.acc!=null?`±${Math.round(S.acc)} m`:"EXIF GPS"]);
+  if(o.plus&&c) cells.push(["PLUS CODE",plusCode(c.lat,c.lon)]);
 
   // viewfinder corners on the photo
   g.save(); g.strokeStyle=ac; g.lineWidth=2.4*u; g.lineCap="round"; g.lineJoin="round"; g.globalAlpha=.85; g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=6*u;
   const cm=30*u, cl=52*u;
   g.beginPath(); g.moveTo(cm,cm+cl); g.lineTo(cm,cm); g.lineTo(cm+cl,cm); g.moveTo(W-cm-cl,cm); g.lineTo(W-cm,cm); g.lineTo(W-cm,cm+cl); g.stroke(); g.restore();
+  if(!(showMap||showName||showQR||showTime||showDate||showCoords||addrTxt||note||cells.length)) return;
+
+  // layout: everything flows, so the panel is only as tall as what is switched on
+  const mb=30*u, X0=Math.round(28*u), X1=Math.round(W-28*u), PW=X1-X0, pad=26*u, x0=X0+pad, x1=X1-pad, rad=28*u;
+  const R=148*u, mr=R-36*u, tx=showMap?x0+2*R+30*u:x0+4*u, qs=124*u, qx=x1-qs, qTop=showName?74:30;
+  const tw=(showQR?qx-28*u:x1)-tx;
+  let y=showName?62:22, tY=0, dY=0, cY=0, aY=0, aLines=[];
+  if(showTime){ y+=86; tY=y; }
+  if(showDate){ y+=34; dY=y; }
+  if(showCoords){ y+=34; cY=y; }
+  if(addrTxt){ g.font=serif(23); aLines=wrap(g,addrTxt,tw,2); y+=29; aY=y; y+=(aLines.length-1)*25; }
+  const bodyH=Math.max(showMap?294:0, showQR?qTop+qs/u+48:0, y+24, 66), rowH=cells.length?78:0;
+  const shift=Math.max(0,(bodyH-20-y)/2)*u;
+  const PH=(bodyH+rowH)*u, pt=Math.round(H-mb-PH), cx=x0+R, cy=pt+122*u;
 
   // soft ground shade, then the frosted glass panel
   const sg=g.createLinearGradient(0,pt-140*u,0,H); sg.addColorStop(0,"rgba(4,6,16,0)"); sg.addColorStop(1,"rgba(4,6,16,.6)");
@@ -273,7 +310,7 @@ function stamp(g,W,H,S){
   g.lineWidth=.9*u; g.globalAlpha=.35; rr(g,X0+7*u,pt+7*u,PW-14*u,PH-14*u,rad-7*u); g.stroke(); g.globalAlpha=1;
 
   // medallion: map, view cone, compass ring
-  const R=148*u, cx=x0+R, cy=pt+122*u, mr=R-36*u, tx=x0+2*R+30*u;
+  if(showMap){
   g.save(); g.shadowColor="rgba(0,0,0,.55)"; g.shadowBlur=22*u; g.shadowOffsetY=6*u; g.beginPath(); g.arc(cx,cy,R+5*u,0,7); g.fillStyle="#0a0e20"; g.fill(); g.restore();
   g.strokeStyle=ac; g.lineWidth=1.6*u; g.beginPath(); g.arc(cx,cy,R+5*u,0,7); g.stroke();
   g.save(); g.beginPath(); g.arc(cx,cy,mr,0,7); g.clip();
@@ -301,110 +338,167 @@ function stamp(g,W,H,S){
   for(let d=0;d<360;d+=10){const a=d*Math.PI/180,l=d%90===0?9*u:5*u;
     g.beginPath(); g.moveTo(cx+(R-1*u)*Math.cos(a),cy+(R-1*u)*Math.sin(a)); g.lineTo(cx+(R-1*u-l)*Math.cos(a),cy+(R-1*u-l)*Math.sin(a)); g.stroke();}
   g.globalAlpha=1;
+  }
 
   // header strip: the name, once
+  if(showName){
   g.save(); g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=6*u;
-  g.fillStyle=ac; g.font=`600 ${20*u}px "Noto Serif Devanagari", serif`; g.textAlign="right"; g.fillText(HINDI,x1,pt+41*u); g.textAlign="left";
+  let ns=20; const nf=()=>{g.font=`600 ${ns*u}px "Noto Serif Devanagari", Georgia, serif`;}; nf();
+  while(g.measureText(S.name).width>x1-tx-30*u && ns>11){ns-=.5; nf();}
+  g.fillStyle=ac; g.textAlign="right"; g.fillText(S.name,x1,pt+41*u); g.textAlign="left";
   g.restore();
   g.strokeStyle=ac; g.lineWidth=1.2*u; g.globalAlpha=.55; g.beginPath(); g.moveTo(tx+14*u,pt+56*u); g.lineTo(x1,pt+56*u); g.stroke(); g.globalAlpha=1;
   g.save(); g.translate(tx+4*u,pt+56*u); g.rotate(Math.PI/4); g.fillStyle=ac; g.fillRect(-3.5*u,-3.5*u,7*u,7*u); g.restore();
+  }
 
   // note tab: its own glass strip above the panel, only when a note is typed
-  if(S.note){ const nh=52*u, ny=pt-nh-12*u, maxW=x1-tx;
+  if(note){ const nh=52*u, ny=pt-nh-12*u, maxW=x1-tx;
     g.font=mono(700,11); ls(2.2); const lw=g.measureText("NOTE").width; ls(0);
-    const fixed=22*u+lw+14*u+14*u+24*u; let ns=28; const nf=()=>{g.font=`italic 600 ${ns*u}px "Cormorant Garamond", "Noto Serif Devanagari", Georgia, serif`;}; nf();
-    while(g.measureText(S.note).width>maxW-fixed && ns>14){ns-=.5; nf();}
-    const nw=Math.min(maxW,g.measureText(S.note).width+fixed);
+    const fixed=22*u+lw+14*u+14*u+24*u; let ns=28; const nf=()=>{g.font=serif(ns);}; nf();
+    while(g.measureText(note).width>maxW-fixed && ns>14){ns-=.5; nf();}
+    const nw=Math.min(maxW,g.measureText(note).width+fixed);
     glass(g,Math.round(tx),Math.round(ny),Math.round(nw),Math.round(nh),nh/2);
     rr(g,tx,ny,nw,nh,nh/2); g.fillStyle="rgba(9,12,28,.68)"; g.fill(); g.strokeStyle=ac; g.lineWidth=1.4*u; g.globalAlpha=.9; g.stroke(); g.globalAlpha=1;
     g.fillStyle=ac; g.font=mono(700,11); ls(2.2); g.fillText("NOTE",tx+22*u,ny+nh/2+4*u); ls(0);
     g.globalAlpha=.6; g.lineWidth=1.2*u; g.beginPath(); g.moveTo(tx+22*u+lw+14*u,ny+13*u); g.lineTo(tx+22*u+lw+14*u,ny+nh-13*u); g.stroke(); g.globalAlpha=1;
-    nf(); g.fillStyle="#fff"; g.fillText(S.note,tx+22*u+lw+28*u,ny+nh/2+ns*.3*u); }
+    nf(); g.fillStyle="#fff"; g.save(); g.beginPath(); g.rect(tx,ny,nw-16*u,nh); g.clip(); g.fillText(note,tx+22*u+lw+28*u,ny+nh/2+ns*.3*u); g.restore(); }
 
   // QR + ref
-  const qs=124*u, qx=x1-qs, qy=pt+74*u;
-  const refStr=`${c?c.lat.toFixed(6):"na"}|${c?c.lon.toFixed(6):"na"}|${when.toISOString()}|${NAME}`;
-  if(c && typeof qrcode==="function"){
+  if(showQR){ const qy=pt+qTop*u;
+    const refStr=`${c.lat.toFixed(6)}|${c.lon.toFixed(6)}|${when.toISOString()}|${NAME}`;
     try{ const qr=qrcode(0,"M"); qr.addData(`https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lon.toFixed(6)}`); qr.make();
       const n=qr.getModuleCount(), qp=8*u, mc=(qs-2*qp)/n;
       g.fillStyle="#fff"; rr(g,qx,qy,qs,qs,10*u); g.fill();
       g.fillStyle="#0b1020"; for(let r=0;r<n;r++)for(let k=0;k<n;k++) if(qr.isDark(r,k)) g.fillRect(qx+qp+k*mc-.2,qy+qp+r*mc-.2,mc+.4,mc+.4);
     }catch(e){}
+    g.fillStyle=ac; g.font=mono(700,12.5); g.textAlign="center"; ls(1.5); g.fillText("REF "+refCode(refStr), qx+qs/2, qy+qs+24*u); ls(0); g.textAlign="left";
   }
-  g.fillStyle=ac; g.font=mono(700,12.5); g.textAlign="center"; ls(1.5); g.fillText("REF "+refCode(refStr), qx+qs/2, qy+qs+24*u); ls(0); g.textAlign="left";
 
   // typography block
-  const tw=qx-28*u-tx;
   g.save(); g.shadowColor="rgba(0,0,0,.55)"; g.shadowBlur=8*u;
-  let h=when.getHours(), mi=String(when.getMinutes()).padStart(2,"0"), apm=h>=12?"PM":"AM"; h=h%12||12;
-  const time=`${String(h).padStart(2,"0")}:${mi}`;
-  g.fillStyle="#fff"; g.font=disp(700,88); g.fillText(time,tx-2*u,pt+148*u);
-  const tww=g.measureText(time).width; g.fillStyle=ac; g.font=mono(700,22); g.fillText(apm,tx+tww+12*u,pt+148*u);
   const fit=(txt,wt,size,min)=>{ let fs=size; g.font=mono(wt,fs); while(g.measureText(txt).width>tw && fs>min){fs-=.5; g.font=mono(wt,fs);} };
-  const dateTxt=`${when.toLocaleDateString("en-GB",{weekday:"long"})} · ${String(when.getDate()).padStart(2,"0")} ${when.toLocaleDateString("en-GB",{month:"long"})} ${when.getFullYear()}`.toUpperCase();
-  g.fillStyle="rgba(255,255,255,.93)"; ls(3); fit(dateTxt,500,18,11); g.fillText(dateTxt,tx,pt+182*u); ls(0);
-  const coordTxt=c?`${fmtDMS(c.lat,"N","S")}   ${fmtDMS(c.lon,"E","W")}`:"location unavailable";
-  g.fillStyle=ac; fit(coordTxt,500,19.5,11); g.fillText(coordTxt,tx,pt+216*u);
-  g.fillStyle="rgba(255,255,255,.88)"; g.font=`italic 600 ${23*u}px "Cormorant Garamond", Georgia, serif`;
-  wrap(g,S.addr||(c?"Address unavailable":"Location unavailable"),tw,2).forEach((l,i)=>g.fillText(l,tx,pt+245*u+i*25*u));
+  if(showTime){ let h=when.getHours(), mi=String(when.getMinutes()).padStart(2,"0"), apm=h>=12?"PM":"AM"; h=h%12||12;
+    const time=`${String(h).padStart(2,"0")}:${mi}`;
+    g.fillStyle="#fff"; g.font=disp(700,88); g.fillText(time,tx-2*u,pt+tY*u+shift);
+    const tww=g.measureText(time).width; g.fillStyle=ac; g.font=mono(700,22); g.fillText(apm,tx+tww+12*u,pt+tY*u+shift); }
+  if(showDate){ const dateTxt=`${when.toLocaleDateString("en-GB",{weekday:"long"})} · ${String(when.getDate()).padStart(2,"0")} ${when.toLocaleDateString("en-GB",{month:"long"})} ${when.getFullYear()}`.toUpperCase();
+    g.fillStyle="rgba(255,255,255,.93)"; ls(3); fit(dateTxt,500,18,11); g.fillText(dateTxt,tx,pt+dY*u+shift); ls(0); }
+  if(showCoords){ const coordTxt=`${fmtDMS(c.lat,"N","S")}   ${fmtDMS(c.lon,"E","W")}`;
+    g.fillStyle=ac; fit(coordTxt,500,19.5,11); g.fillText(coordTxt,tx,pt+cY*u+shift); }
+  if(addrTxt){ g.fillStyle="rgba(255,255,255,.88)"; g.font=serif(23);
+    aLines.forEach((l,i)=>g.fillText(l,tx,pt+aY*u+shift+i*25*u)); }
   g.restore();
 
-  // instrument row
-  const gy=pt+294*u, rh=58*u, wx=S.wx;
-  const cells=[
-    ["TEMPERATURE", wx?`${Math.round(wx.temp)}°C ${wxTxt(wx.code)}`:"—"],
-    ["HEADING", headTxt(S.head)],
-    ["ALTITUDE", S.alt!=null?`${Math.round(S.alt)} m`:"—"],
-    ["ACCURACY", S.acc!=null?`±${Math.round(S.acc)} m`:"EXIF GPS"],
-    ["PLUS CODE", c?plusCode(c.lat,c.lon):"—"]
-  ];
-  const cw=(x1-x0)/cells.length;
-  g.strokeStyle=ac; g.lineWidth=1.2*u; g.globalAlpha=.5;
-  g.beginPath(); g.moveTo(x0,gy); g.lineTo(x1,gy);
-  for(let k=1;k<cells.length;k++){g.moveTo(x0+k*cw,gy+12*u);g.lineTo(x0+k*cw,gy+rh-4*u);} g.stroke(); g.globalAlpha=1;
-  g.save(); g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=6*u;
-  cells.forEach(([lb,val],i)=>{ const x=x0+i*cw+(i?14*u:2*u);
-    g.fillStyle=ac; g.font=mono(500,11); ls(1.8); g.fillText(lb,x,gy+24*u); ls(0);
-    let fs=20; g.fillStyle="#fff"; g.font=mono(700,fs); while(g.measureText(val).width>cw-24*u && fs>10){fs-=.5; g.font=mono(700,fs);}
-    g.fillText(val,x,gy+49*u); });
-  g.restore();
+  // instrument row: only the readings that are on and available
+  if(cells.length){ const gy=pt+bodyH*u, rh=58*u, cw=(x1-x0)/Math.max(cells.length,3);
+    g.strokeStyle=ac; g.lineWidth=1.2*u; g.globalAlpha=.5;
+    g.beginPath(); g.moveTo(x0,gy); g.lineTo(x1,gy);
+    for(let k=1;k<cells.length;k++){g.moveTo(x0+k*cw,gy+12*u);g.lineTo(x0+k*cw,gy+rh-4*u);} g.stroke(); g.globalAlpha=1;
+    g.save(); g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=6*u;
+    cells.forEach(([lb,val],i)=>{ const x=x0+i*cw+(i?14*u:2*u);
+      g.fillStyle=ac; g.font=mono(500,11); ls(1.8); g.fillText(lb,x,gy+24*u); ls(0);
+      let fs=20; g.fillStyle="#fff"; g.font=mono(700,fs); while(g.measureText(val).width>cw-24*u && fs>10){fs-=.5; g.font=mono(700,fs);}
+      g.fillText(val,x,gy+49*u); });
+    g.restore(); }
 }
 
 /* ---------- photo flow ---------- */
-$("cam").addEventListener("change", async e => {
+async function handleFile(e){
   const f=e.target.files[0]; if(!f) return; $("msg").textContent="Stamping…";
   try{
     const ex = parseExif(await f.arrayBuffer());
-    srcBitmap = await createImageBitmap(f,{imageOrientation:"from-image"});
+    const bmp = await createImageBitmap(f,{imageOrientation:"from-image"});
     const when = ex.when || new Date();
     const coords = ex.lat!=null ? {lat:ex.lat,lon:ex.lon} : (pos?{lat:pos.lat,lon:pos.lon}:null);
     const recent = Math.abs(Date.now()-when.getTime()) < 3*3600*1000;
     let place = {addr:"",map:null,wx:null};
     if(coords) place = (await withTimeout(getPlace(coords,when), 12000)) || place;
-    S = { when, coords, addr:place.addr, map:place.map, wx: recent?place.wx:null,
+    srcBitmap = bmp;
+    S = { when, coords, addr:place.addr||"", map:place.map, wx: recent?place.wx:null,
           alt: ex.alt!=null?ex.alt:(ex.lat==null&&pos&&pos.alt!=null?pos.alt:null),
-          head: ex.dir!=null?ex.dir:liveHead,
-          acc: ex.lat==null&&pos?pos.acc:null,
-          note: $("note").value.trim() };
-    await fontsReady(); render();
-    $("msg").textContent = coords ? (ex.lat!=null?"Used the photo's own GPS":"Used live GPS") : "No GPS fix, stamp has no location";
-  }catch(err){ $("msg").textContent="Could not read this photo"; }
+          head: ex.dir!=null?ex.dir:(ex.lat==null?liveHead:null),
+          acc: ex.lat==null&&pos?pos.acc:null };
+    $("addr").value = S.addr;
+    await fontsReady(); navigate("photo");
+    $("msg").textContent = coords ? (ex.lat!=null?"Used the photo's own GPS.":"Used live GPS.") : "No GPS fix, so the stamp has no location.";
+  }catch(err){ $("msg").textContent="Could not read this photo."; }
   e.target.value="";
-});
-function render(){
-  const MAX=3200, s=Math.min(1,MAX/Math.max(srcBitmap.width,srcBitmap.height));
-  const W=Math.round(srcBitmap.width*s), H=Math.round(srcBitmap.height*s);
-  const c=$("out"); c.width=W; c.height=H; const g=c.getContext("2d");
-  g.drawImage(srcBitmap,0,0,W,H); stamp(g,W,H,S);
-  c.style.display="block"; $("actions").style.display="flex";
-  c.toBlob(b=>lastBlob=b,"image/jpeg",0.93);
 }
+$("cam").addEventListener("change", handleFile);
+$("pick").addEventListener("change", handleFile);
+
+function sampleCanvas(){
+  if(sample) return sample;
+  const c=document.createElement("canvas"); c.width=1200; c.height=1500; const g=c.getContext("2d");
+  const a=g.createLinearGradient(0,0,0,1500); a.addColorStop(0,"#e9b565"); a.addColorStop(.55,"#c9794a"); a.addColorStop(1,"#3d5a52");
+  g.fillStyle=a; g.fillRect(0,0,1200,1500);
+  g.fillStyle="rgba(255,244,214,.55)"; g.beginPath(); g.arc(860,520,150,0,7); g.fill();
+  g.fillStyle="rgba(25,62,56,.55)"; g.beginPath(); g.moveTo(0,1050); g.quadraticCurveTo(350,860,700,1010); g.quadraticCurveTo(980,1120,1200,960); g.lineTo(1200,1500); g.lineTo(0,1500); g.fill();
+  return sample=c;
+}
+function current(){
+  if(S) return S;
+  const lp=lastPlace;
+  if(pos) return {when:new Date(), coords:{lat:pos.lat,lon:pos.lon}, addr:lp?lp.addr:"", map:lp?lp.map:null, wx:lp?lp.wx:null, alt:pos.alt, head:liveHead, acc:pos.acc};
+  return {when:new Date(), coords:{lat:26.9239,lon:75.8267}, addr:"Hawa Mahal Road, Jaipur, Rajasthan 302002", map:null, wx:{temp:24,code:0}, alt:431, head:109, acc:8, demo:true};
+}
+function render(){
+  const src=srcBitmap||sampleCanvas(), st=current();
+  st.opt=opt; st.name=$("name").value.trim(); st.note=$("note").value.trim();
+  if(S) S.addr=$("addr").value;
+  const MAX=3200, s=Math.min(1,MAX/Math.max(src.width,src.height));
+  const W=Math.round(src.width*s), H=Math.round(src.height*s);
+  const c=$("out"); c.width=W; c.height=H; const g=c.getContext("2d");
+  g.drawImage(src,0,0,W,H); stamp(g,W,H,st);
+  const m=$("mini"), sh=Math.min(H,Math.round(W*.62)); m.width=900; m.height=Math.round(900*sh/W);
+  m.getContext("2d").drawImage(c,0,H-sh,W,sh,0,0,m.width,m.height);
+  $("miniTag").textContent = S ? "Your photo. Changes show here at once." : st.demo ? "Sample picture with sample values. Your settings are saved for the next photo." : "Sample picture with your live location. Settings are saved for the next photo.";
+  lastBlob=null; const v=++ver;
+  blobJob = srcBitmap ? new Promise(res=>c.toBlob(b=>{ if(v===ver) lastBlob=b; res(b); },"image/jpeg",0.93)) : null;
+}
+function schedule(){ clearTimeout(timer); timer=setTimeout(render,120); }
 function fname(){const d=S.when,p=n=>String(n).padStart(2,"0");
   return `Kaushik_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;}
-$("bSave").onclick=()=>{ if(!lastBlob) return; const a=document.createElement("a"); a.href=URL.createObjectURL(lastBlob); a.download=fname();
-  document.body.appendChild(a); a.click(); a.remove(); $("msg").textContent="Saved to Downloads"; };
-$("bShare").onclick=async()=>{ if(!lastBlob) return; const file=new File([lastBlob],fname(),{type:"image/jpeg"});
+async function blob(){ clearTimeout(timer); if(!srcBitmap) return null; if(!lastBlob){ render(); await blobJob; } return lastBlob; }
+$("bSave").onclick=async()=>{ const b=await blob(); if(!b) return; const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download=fname();
+  document.body.appendChild(a); a.click(); a.remove(); $("msg").textContent="Saved to Downloads."; };
+$("bShare").onclick=async()=>{ const b=await blob(); if(!b) return; const file=new File([b],fname(),{type:"image/jpeg"});
   try{ if(navigator.canShare&&navigator.canShare({files:[file]})) await navigator.share({files:[file]}); else $("bSave").click(); }catch(e){} };
+
+/* ---------- screens and stamp details ---------- */
+function navigate(next){
+  if(next==="photo" && !srcBitmap) next="home";
+  view=next;
+  for(const id of ["home","photo","details"]) $(id).hidden = id!==next;
+  $("screen").textContent = next==="home"?"Camera":next==="photo"?"Stamped photo":"Stamp details";
+  $("msg").textContent="";
+  if(next==="details"){ $("addr").disabled=!S; $("done").textContent = S?"View photo":"Done"; }
+  if(next!=="home") fontsReady().then(render);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("[data-to]").forEach(b => b.onclick = () => navigate(b.dataset.to));
+$("done").onclick = () => navigate(S?"photo":"home");
+function saveOpt(){ store.set("ks_opt", JSON.stringify(opt)); syncUI(); schedule(); }
+function syncUI(){
+  FIELDS.forEach(([k]) => { $("t_"+k).checked = !!opt[k]; });
+  document.querySelectorAll("#presets button").forEach(b => b.classList.toggle("on", FIELDS.every(([k]) => !!opt[k] === !!PRESETS[b.dataset.p][k])));
+  document.querySelectorAll("#themes button").forEach(b => b.classList.toggle("on", b.dataset.t===opt.theme));
+}
+FIELDS.forEach(([k,label,hint]) => {
+  const l=document.createElement("label"); l.className="row sw";
+  const s=document.createElement("span"); s.textContent=label; if(hint){ const h=document.createElement("small"); h.textContent=hint; s.appendChild(h); }
+  const i=document.createElement("input"); i.type="checkbox"; i.id="t_"+k; i.onchange=()=>{ opt[k]=i.checked?1:0; saveOpt(); };
+  l.append(s,i); $("toggles").appendChild(l);
+});
+document.querySelectorAll("#presets button").forEach(b => b.onclick = () => { Object.assign(opt, PRESETS[b.dataset.p]); saveOpt(); });
+Object.keys(THEMES).forEach(t => { const b=document.createElement("button"); b.dataset.t=t; b.style.background=THEMES[t].accent; b.setAttribute("aria-label","Stamp colour "+t);
+  b.onclick=()=>{ opt.theme=t; saveOpt(); }; $("themes").appendChild(b); });
+$("name").value = store.get("ks_name", HINDI);
+$("note").value = store.get("ks_note", "");
+$("name").oninput = () => { store.set("ks_name", $("name").value); schedule(); };
+$("note").oninput = () => { store.set("ks_note", $("note").value); schedule(); };
+$("addr").oninput = schedule;
+syncUI();
 </script>
 <script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}</script>
 </body>
