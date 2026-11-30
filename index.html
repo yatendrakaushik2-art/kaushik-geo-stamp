@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@500;600&family=JetBrains+Mono:wght@500;700&family=Noto+Serif+Devanagari:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Kalam:wght@700&family=Noto+Serif+Devanagari:wght@600&family=Special+Elite&family=Yatra+One&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#193e38;--paper:#f8f4e8;--rule:#cbc8b7;--field:#efecdf;--amber:#b77626;--night:#151924}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
@@ -98,7 +98,7 @@ footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margi
   <div class="presets" id="presets"><button data-p="clean">Clean</button><button data-p="full">Full</button><button data-p="private">No location</button></div>
   <h2>Show on the photo</h2>
   <div id="toggles"></div>
-  <div class="row">Stamp colour <span id="themes"></span></div>
+  <div class="row">Paper and ink <span id="themes"></span></div>
   <h2>Google Maps address and map</h2>
   <label class="field">Google Maps key<input id="gkey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key here"></label>
   <small class="hint" id="gStatus">No key yet, so the free map and address are used.</small>
@@ -115,8 +115,11 @@ footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margi
 <script>
 const NAME = "Dr. Yatendra Kaushik";
 const HINDI = "डॉ येतेंद्र कौशिक";
-const THEMES = { swarn:{accent:"#e8c46a"}, kesar:{accent:"#ff9d3d"}, neel:{accent:"#86d4ff"} };
-const FIELDS = [["time","Time"],["date","Day and date"],["addr","Address"],["coords","Coordinates"],["map","Map with compass ring"],["name","Name"],["note","Note"],
+// Stamp papers. Each is an aged paper colour, a writing ink and a second ink for coordinates, labels and rubber stamps.
+const THEMES = { swarn:{label:"Old paper, sepia ink", paper:"#ead9b0", ink:"#2f2218", accent:"#a3411c"},
+  kesar:{label:"Kraft paper, dark ink", paper:"#dcc394", ink:"#2a1c12", accent:"#7d2a14"},
+  neel:{label:"Airmail paper, blue ink", paper:"#e7e3d0", ink:"#1f2c4a", accent:"#b3242c"} };
+const FIELDS = [["time","Time"],["date","Day and date"],["addr","Address"],["coords","Coordinates"],["map","Map","Postage stamp with postmark"],["name","Name"],["note","Note"],
   ["qr","QR code","Opens the spot in Google Maps"],["temp","Temperature"],["head","Heading"],["alt","Altitude"],["acc","GPS accuracy"],["plus","Plus code"]];
 const PRESETS = {
   clean:  {time:1,date:1,addr:1,coords:1,map:1,name:1,note:1,qr:0,temp:0,head:0,alt:0,acc:0,plus:0},
@@ -234,12 +237,21 @@ async function freeAddress(p){
     const addr=shortAddr(await r.json()); setChip($("cAddr"), addr?"Address ready":"Address not found", addr?"ok":"bad"); return addr;
   }catch(e){ setChip($("cAddr"),"Address offline","bad"); return ""; }
 }
+// Google's "Retro" map colours, with road edges darkened a little so nearby roads stay clear on the small stamp.
+const RETRO_STYLE=["element:geometry|color:0xebe3cd","element:labels.text.fill|color:0x523735","element:labels.text.stroke|color:0xf5f1e6",
+  "feature:administrative|element:geometry.stroke|color:0xc9b2a6","feature:landscape.natural|element:geometry|color:0xdfd2ae",
+  "feature:poi|element:geometry|color:0xdfd2ae","feature:poi|element:labels.text.fill|color:0x93817c","feature:poi.park|element:geometry.fill|color:0xa5b076",
+  "feature:road|element:geometry|color:0xf5f1e6","feature:road|element:geometry.stroke|color:0xb9a47f","feature:road.arterial|element:geometry|color:0xfdfcf8",
+  "feature:road.highway|element:geometry|color:0xf8c967","feature:road.highway|element:geometry.stroke|color:0xc99a3f",
+  "feature:road.local|element:labels.text.fill|color:0x806b63","feature:transit.line|element:geometry|color:0xdfd2ae",
+  "feature:water|element:geometry.fill|color:0xb9d3c2","feature:water|element:labels.text.fill|color:0x92998d"].map(x=>"&style="+encodeURIComponent(x)).join("");
 async function fetchMap(p){
   if(gkey&&!gBad){ // Google map picture; falls back to the free map below if Google does not answer
-    const im=await loadImg(`https://maps.googleapis.com/maps/api/staticmap?center=${p.lat},${p.lon}&zoom=17&size=512x512&scale=2&maptype=roadmap&key=${encodeURIComponent(gkey)}`);
+    const url=`https://maps.googleapis.com/maps/api/staticmap?center=${p.lat},${p.lon}&zoom=17&size=512x512&scale=2&maptype=roadmap&key=${encodeURIComponent(gkey)}`;
+    let im=await loadImg(url+RETRO_STYLE); const styled=!!im; if(!im) im=await loadImg(url); // old-map colours from Google; a plain map is toned sepia on the stamp instead
     // Keep Google's full 1024 px picture (size 512 x scale 2). Shrinking it to 512 and then enlarging it on the stamp made the map blurry.
     if(im){ const N=im.naturalWidth||1024, c=document.createElement("canvas"); c.width=c.height=N; c.getContext("2d").drawImage(im,0,0,N,N);
-      c.mpp=156543.03392*Math.cos(p.lat*Math.PI/180)/2**17*512/N; c.google=true; return c; } }
+      c.mpp=156543.03392*Math.cos(p.lat*Math.PI/180)/2**17*512/N; c.google=true; c.retro=styled; return c; } }
   const z=17,n=2**z,t=Math.PI/180,lr=p.lat*t;
   const xf=(p.lon+180)/360*n, yf=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n;
   const tx=Math.floor(xf),ty=Math.floor(yf),px=(xf-tx)*256,py=(yf-ty)*256;
@@ -304,8 +316,6 @@ function dayOfYear(d){const s=new Date(d.getFullYear(),0,0), n=Math.floor((d-s)/
 function refCode(str){ let a=0x811c9dc5,b=0x1234567; for(const ch of str){const c=ch.charCodeAt(0); a=Math.imul(a^c,16777619)>>>0; b=Math.imul(b+c,2246822519)>>>0; b^=b>>>13;}
   const h=x=>(x>>>0).toString(16).toUpperCase().padStart(8,"0"); return (h(a)+h(b)).slice(0,8).replace(/^(.{4})/,"$1-"); }
 function nextPhotoNo(d){ try{ const k="ks_n_"+d.getFullYear()+(d.getMonth()+1)+d.getDate(); const n=(+localStorage.getItem(k)||0)+1; localStorage.setItem(k,n); return n; }catch(e){ return null; } }
-function fmtDMS(v,pos,neg){const a=Math.abs(v),d=Math.floor(a),mf=(a-d)*60,m=Math.floor(mf),s=(mf-m)*60;
-  return `${d}°${String(m).padStart(2,"0")}′${s.toFixed(1).padStart(4,"0")}″ ${v>=0?pos:neg}`;}
 function wrap(ctx,text,maxW,maxLines){
   const words=text.split(/\s+/); let lines=[],cur="";
   for(const w of words){const t=cur?cur+" "+w:w; if(ctx.measureText(t).width>maxW&&cur){lines.push(cur);cur=w;}else cur=t;}
@@ -314,16 +324,8 @@ function wrap(ctx,text,maxW,maxLines){
     while(ctx.measureText(l+"…").width>maxW&&l.length)l=l.slice(0,-1); lines[maxLines-1]=l+"…";}
   return lines;
 }
-function curved(g,unit,cx,cy,r,font,color){
-  g.save(); g.font=font; g.fillStyle=color; g.textAlign="center"; g.textBaseline="middle";
-  const ch=[...unit], ws=ch.map(c=>g.measureText(c).width), uw=ws.reduce((a,b)=>a+b,0), circ=2*Math.PI*r;
-  const count=Math.max(1,Math.floor(circ/uw)), extra=(circ-count*uw)/(count*ch.length); let a=-Math.PI/2;
-  for(let k=0;k<count;k++)for(let i=0;i<ch.length;i++){const adv=ws[i]+extra, ac=a+adv/2/r;
-    g.save(); g.translate(cx+r*Math.cos(ac),cy+r*Math.sin(ac)); g.rotate(ac+Math.PI/2); g.fillText(ch[i],0,0); g.restore(); a+=adv/r;}
-  g.restore();
-}
 function fontsReady(){
-  const loads=['500 20px "Inter"','600 20px "Inter"','500 20px "JetBrains Mono"','700 20px "JetBrains Mono"','600 20px "Noto Serif Devanagari"','700 20px "Cinzel"'].map(f=>document.fonts.load(f,"Aa कौ"));
+  const loads=['20px "Special Elite"','20px "Abril Fatface"','20px "Yatra One"','700 20px "Kalam"','600 20px "Noto Serif Devanagari"'].map(f=>document.fonts.load(f,"Aa कौ"));
   return Promise.race([Promise.all(loads), sleep(2500)]);
 }
 
@@ -334,22 +336,73 @@ function plusCode(lat,lon){
   for(let i=0;i<5;i++){ const a=Math.min(19,Math.floor(la/res)), b=Math.min(19,Math.floor(lo/res)); code+=A[a]+A[b]; la-=a*res; lo-=b*res; res/=20; if(i===3) code+="+"; }
   return code;
 }
-function glass(g,x,y,w,h,r){
-  try{
-    const k=16, sw=Math.max(8,Math.round(w/k)), sh=Math.max(8,Math.round(h/k));
-    const a=document.createElement("canvas"); a.width=sw; a.height=sh; const ag=a.getContext("2d");
-    ag.imageSmoothingQuality="high"; ag.drawImage(g.canvas,x,y,w,h,0,0,sw,sh);
-    const b=document.createElement("canvas"); b.width=sw; b.height=sh; const bg=b.getContext("2d");
-    bg.drawImage(a,0,0); bg.filter="blur(3px)"; bg.drawImage(a,-3,-3,sw+6,sh+6);
-    g.save(); rr(g,x,y,w,h,r); g.clip(); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(b,x,y,w,h); g.restore();
-  }catch(e){}
+/* Retro look: the stamp is an aged paper card below the photo. The map sits on it as a perforated
+   postage stamp with a postmark, the words are typewritten, the time is set in old poster type,
+   the name in railway-signboard lettering and the note is handwritten in fountain-pen blue. */
+let grainTile=null;
+function grain(){ // one small tile of paper grain and fibres, made once and repeated
+  if(grainTile) return grainTile;
+  const c=document.createElement("canvas"); c.width=c.height=256; const g=c.getContext("2d"), d=g.createImageData(256,256); let s=1234567;
+  const rnd=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
+  for(let i=0;i<d.data.length;i+=4){ const dark=rnd()<.5;
+    d.data[i]=dark?92:255; d.data[i+1]=dark?62:250; d.data[i+2]=dark?30:232; d.data[i+3]=Math.floor(rnd()*rnd()*(dark?52:36)); }
+  g.putImageData(d,0,0);
+  g.strokeStyle="rgba(92,62,30,.12)"; g.lineWidth=.6;
+  for(let k=0;k<26;k++){ const x=20+rnd()*216, y=20+rnd()*216, a=rnd()*6.28, l=6+rnd()*14;
+    g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+Math.cos(a)*l*.5+rnd()*4,y+Math.sin(a)*l*.5+rnd()*4,x+Math.cos(a)*l,y+Math.sin(a)*l); g.stroke(); }
+  return grainTile=c;
 }
-// The photo stays whole: the stamp sits in its own band below it. ph = photo height; measure = only return the band height.
+function paper(g,x,y,w,h,u,col){ // aged paper: base colour, faint stains, grain, browned edges
+  g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip();
+  g.fillStyle=col; g.fillRect(x,y,w,h);
+  let s=97; const rnd=()=>(s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296;
+  for(let k=0;k<9;k++){ const bx=x+rnd()*w, by=y+rnd()*h, br=(120+rnd()*260)*u, a=.05+rnd()*.07, rgb=k%3?"122,84,36":"255,248,225";
+    const gr=g.createRadialGradient(bx,by,0,bx,by,br); gr.addColorStop(0,`rgba(${rgb},${a})`); gr.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle=gr; g.fillRect(x,y,w,h); }
+  const k=Math.max(1,1.5*u); g.save(); g.translate(x,y); g.scale(k,k); g.fillStyle=g.createPattern(grain(),"repeat"); g.fillRect(0,0,w/k+1,h/k+1); g.restore();
+  const e=70*u; [[x,y,x+e,y],[x+w,y,x+w-e,y],[x,y+h,x,y+h-e]].forEach(([a,b,c,d])=>{
+    const gr=g.createLinearGradient(a,b,c,d); gr.addColorStop(0,"rgba(96,58,22,.24)"); gr.addColorStop(1,"rgba(96,58,22,0)"); g.fillStyle=gr; g.fillRect(x,y,w,h); });
+  const tg=g.createLinearGradient(0,y,0,y+16*u); tg.addColorStop(0,"rgba(30,18,8,.36)"); tg.addColorStop(1,"rgba(30,18,8,0)"); g.fillStyle=tg; g.fillRect(x,y,w,16*u);
+  g.restore();
+}
+function ticket(g,x,y,w,h,r){ // frame with scooped corners, like an old ticket or certificate
+  g.beginPath(); g.moveTo(x+r,y); g.lineTo(x+w-r,y); g.arc(x+w,y,r,Math.PI,Math.PI/2,true);
+  g.lineTo(x+w,y+h-r); g.arc(x+w,y+h,r,-Math.PI/2,Math.PI,true);
+  g.lineTo(x+r,y+h); g.arc(x,y+h,r,0,-Math.PI/2,true);
+  g.lineTo(x,y+r); g.arc(x,y,r,Math.PI/2,0,true); g.closePath();
+}
+function perf(g,s,r,n){ // square with a perforated postage-stamp edge, drawn from 0,0 to s,s
+  const st=s/n; g.beginPath(); g.moveTo(0,0);
+  for(let i=0;i<n;i++){ const c=(i+.5)*st; g.lineTo(c-r,0); g.arc(c,0,r,Math.PI,0,true); } g.lineTo(s,0);
+  for(let i=0;i<n;i++){ const c=(i+.5)*st; g.lineTo(s,c-r); g.arc(s,c,r,-Math.PI/2,Math.PI/2,true); } g.lineTo(s,s);
+  for(let i=n-1;i>=0;i--){ const c=(i+.5)*st; g.lineTo(c+r,s); g.arc(c,s,r,0,Math.PI,true); } g.lineTo(0,s);
+  for(let i=n-1;i>=0;i--){ const c=(i+.5)*st; g.lineTo(0,c+r); g.arc(0,c,r,Math.PI/2,-Math.PI/2,true); } g.closePath();
+}
+function arcText(g,txt,r,font,bottom){ // text bent round the origin: along the top, or along the bottom
+  g.save(); g.font=font; g.textAlign="center"; g.textBaseline="middle";
+  const ch=[...txt], ws=ch.map(c=>g.measureText(c).width+r*.04), tot=ws.reduce((a,b)=>a+b,0); let a=-tot/2/r;
+  ch.forEach((c,i)=>{ const m=a+ws[i]/2/r; g.save();
+    if(bottom){ g.rotate(-m); g.translate(0,r); } else { g.rotate(m); g.translate(0,-r); }
+    g.fillText(c,0,0); g.restore(); a+=ws[i]/r; });
+  g.restore();
+}
+function retroMap(m){ // a plain map picture is toned sepia once and kept; Google's own retro-styled map is used as it is
+  if(m.retro) return m; if(m._r) return m._r;
+  const c=document.createElement("canvas"); c.width=m.width; c.height=m.height; const g=c.getContext("2d");
+  g.filter="grayscale(1) invert(1) brightness(1.9) invert(1)"; g.drawImage(m,0,0); g.filter="none"; // deepens everything except the white roads, so they stay clear
+  g.globalCompositeOperation="color"; g.fillStyle="#7d6a4c"; g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation="multiply"; g.fillStyle="#f3e5c4"; g.fillRect(0,0,c.width,c.height);
+  g.globalCompositeOperation="source-over"; return m._r=c;
+}
+const dms=(v,pos,neg)=>{ const a=Math.abs(v), d=Math.floor(a), mf=(a-d)*60, m=Math.floor(mf), s=(mf-m)*60; // typewriter style: straight marks
+  return `${d}°${String(m).padStart(2,"0")}'${s.toFixed(1).padStart(4,"0")}" ${v>=0?pos:neg}`; };
+
+// The photo stays whole: the stamp is its own paper card below it. ph = photo height; measure = only return the card height.
 function stamp(g,W,H,S,ph,measure){
-  const o=S.opt, ac=THEMES[o.theme].accent, u=Math.min(W,ph*(W>ph?0.95:0.72))/1000, when=S.when, c=S.coords;
-  const mono=(w,s)=>`${w} ${s*u}px "JetBrains Mono", ui-monospace, monospace`;
-  const disp=(w,s)=>`${w} ${s*u}px "Cinzel", "Noto Serif Devanagari", "Cormorant Garamond", Georgia, serif`;
-  const clean=(s,w)=>`${w||500} ${s*u}px "Inter", "Noto Sans Devanagari", "Noto Serif Devanagari", system-ui, sans-serif`;
+  const o=S.opt, th=THEMES[o.theme], ink=th.ink, ac=th.accent, u=Math.min(W,ph*(W>ph?0.95:0.72))/1000, when=S.when, c=S.coords;
+  const type=s=>`${s*u}px "Special Elite", "Noto Serif Devanagari", "Courier New", monospace`;   // typewriter: date, coordinates, address, labels
+  const disp=s=>`${s*u}px "Abril Fatface", "Yatra One", Georgia, serif`;                          // old poster type: time and readings
+  const sign=s=>`${s*u}px "Yatra One", "Noto Serif Devanagari", Georgia, serif`;                  // signboard lettering: the name
+  const hand=s=>`700 ${s*u}px "Kalam", "Noto Serif Devanagari", cursive`;                         // handwriting: the note
   const ls=px=>{ if("letterSpacing" in g) g.letterSpacing=px*u+"px"; };
   g.textBaseline="alphabetic"; g.textAlign="left";
 
@@ -365,125 +418,128 @@ function stamp(g,W,H,S,ph,measure){
 
   if(!(showMap||showName||showQR||showTime||showDate||showCoords||addrTxt||note||cells.length)) return 0;
 
-  // layout: everything flows, so the panel is only as tall as what is switched on
-  const mb=30*u, X0=Math.round(28*u), X1=Math.round(W-28*u), PW=X1-X0, pad=26*u, x0=X0+pad, x1=X1-pad, rad=28*u;
-  const R=148*u, mr=R-36*u, tx=showMap?x0+2*R+30*u:x0+4*u, qs=124*u, qx=x1-qs, qTop=showName?74:30;
-  const tw=(showQR?qx-28*u:x1)-tx;
-  let y=showName?62:22, tY=0, dY=0, cY=0, aY=0, aLines=[];
-  if(showTime){ y+=86; tY=y; }
-  if(showDate){ y+=34; dY=y; }
+  // layout, in stamp units: everything flows, so the card is only as tall as what is switched on
+  const M=20*u, padX=30*u, padY=26, x0=M+padX, x1=W-M-padX;
+  const MS=280, mapBox=showMap?MS+28:0;                       // map stamp size, plus the room its tilt and postmark need
+  const tx=showMap?x0+(MS+42)*u:x0, qs=124*u, qx=x1-qs, qTop=showName?70:8;
+  const tw=(showQR?qx-28*u:x1)-tx, noteH=note?66:0;
+  let y=showName?58:0, tY=0, dY=0, cY=0, aY=0, aLines=[];
+  if(showTime){ y+=78; tY=y; }
+  if(showDate){ y+=38; dY=y; }
   if(showCoords){ y+=34; cY=y; }
-  if(addrTxt){ g.font=clean(19.5); aLines=wrap(g,addrTxt,tw,3); y+=30; aY=y; y+=(aLines.length-1)*26; }
-  const bodyH=Math.max(showMap?294:0, showQR?qTop+qs/u+48:0, y+24, 66), rowH=cells.length?78:0;
-  const shift=Math.max(0,(bodyH-20-y)/2)*u;
-  const PH=(bodyH+rowH)*u, topGap=(note?76:showMap?40:0)+22;
-  if(measure) return Math.round(mb+PH+topGap*u);
-  const pt=Math.round(H-mb-PH), cx=x0+R, cy=pt+122*u;
+  if(addrTxt){ g.font=type(21); aLines=wrap(g,addrTxt,tw,3); y+=36; aY=y; y+=(aLines.length-1)*28; }
+  const bodyH=Math.max(mapBox, showQR?qTop+qs/u+36:0, y+10, 50), rowH=cells.length?92:0;
+  const shift=Math.max(0,(bodyH-10-y)/2)*u;
+  const band=Math.round(2*M+(2*padY+noteH+bodyH+rowH)*u);
+  if(measure) return band;
+  const top=H-band, nTop=top+M+padY*u, pt=nTop+noteH*u;        // pt = top of the body
 
-  // frosted glass panel
-  glass(g,X0,pt,PW,Math.round(PH),rad);
-  g.save(); rr(g,X0,pt,PW,PH,rad); g.clip();
-  const tg=g.createLinearGradient(0,pt,0,pt+PH); tg.addColorStop(0,"rgba(9,12,28,.60)"); tg.addColorStop(1,"rgba(9,12,28,.84)");
-  g.fillStyle=tg; g.fillRect(X0,pt,PW,PH);
-  const gl=g.createRadialGradient(X0+PW*.12,pt,0,X0+PW*.12,pt,PW*.6); gl.addColorStop(0,ac+"30"); gl.addColorStop(1,ac+"00");
-  g.fillStyle=gl; g.fillRect(X0,pt,PW,PH);
-  g.restore();
-  g.strokeStyle=ac; g.lineWidth=1.6*u; g.globalAlpha=.9; rr(g,X0,pt,PW,PH,rad); g.stroke();
-  g.lineWidth=.9*u; g.globalAlpha=.35; rr(g,X0+7*u,pt+7*u,PW-14*u,PH-14*u,rad-7*u); g.stroke(); g.globalAlpha=1;
+  // the card and its double frame
+  paper(g,0,top,W,band,u,th.paper);
+  g.strokeStyle=ink; g.globalAlpha=.85; g.lineWidth=2.4*u; ticket(g,M,top+M,W-2*M,band-2*M,16*u); g.stroke();
+  g.globalAlpha=.55; g.lineWidth=1*u; ticket(g,M+7*u,top+M+7*u,W-2*M-14*u,band-2*M-14*u,13*u); g.stroke(); g.globalAlpha=1;
 
-  // medallion: map, view cone, compass ring
+  // note: handwritten on a dotted line across the top of the card, only when a note is typed
+  if(note){
+    g.fillStyle=ac; g.font=type(14); ls(2.4); g.fillText("NOTE",x0,nTop+38*u); const lw=g.measureText("NOTE").width; ls(0);
+    const hx=x0+lw+18*u, maxW=x1-hx-6*u; let hs=34; g.font=hand(hs); while(g.measureText(note).width>maxW && hs>17){ hs-=.5; g.font=hand(hs); }
+    g.fillStyle="#1c2f66"; g.globalAlpha=.92; g.save(); g.beginPath(); g.rect(hx,nTop,maxW,noteH*u); g.clip(); g.fillText(note,hx+4*u,nTop+39*u); g.restore();
+    g.globalAlpha=.55; g.strokeStyle=ink; g.lineWidth=1.3*u; g.setLineDash([2*u,5*u]); g.beginPath(); g.moveTo(hx,nTop+48*u); g.lineTo(x1,nTop+48*u); g.stroke(); g.setLineDash([]); g.globalAlpha=1;
+  }
+
+  // the map: a perforated postage stamp, set slightly askew, with a postmark over its corner
   if(showMap){
-  g.save(); g.shadowColor="rgba(0,0,0,.55)"; g.shadowBlur=22*u; g.shadowOffsetY=6*u; g.beginPath(); g.arc(cx,cy,R+5*u,0,7); g.fillStyle="#0a0e20"; g.fill(); g.restore();
-  g.strokeStyle=ac; g.lineWidth=1.6*u; g.beginPath(); g.arc(cx,cy,R+5*u,0,7); g.stroke();
-  g.save(); g.beginPath(); g.arc(cx,cy,mr,0,7); g.clip();
-  if(S.map){ g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(S.map,0,0,S.map.width,S.map.height,cx-mr,cy-mr,mr*2,mr*2); }
-  else { g.fillStyle="#141b38"; g.fillRect(cx-mr,cy-mr,mr*2,mr*2); g.strokeStyle=ac; g.globalAlpha=.18; g.lineWidth=u;
-    for(let k=-6;k<=6;k++){g.beginPath();g.moveTo(cx+k*20*u,cy-mr);g.lineTo(cx+k*20*u,cy+mr);g.moveTo(cx-mr,cy+k*20*u);g.lineTo(cx+mr,cy+k*20*u);g.stroke();} g.globalAlpha=1; }
-  if(S.head!=null){ const a0=(S.head-90)*Math.PI/180, cr=mr*.9, cg=g.createRadialGradient(cx,cy,0,cx,cy,cr);
-    cg.addColorStop(0,"rgba(255,74,53,.75)"); cg.addColorStop(1,"rgba(255,74,53,0)");
-    g.beginPath(); g.moveTo(cx,cy); g.arc(cx,cy,cr,a0-.48,a0+.48); g.closePath(); g.fillStyle=cg; g.fill(); }
-  const vg=g.createRadialGradient(cx,cy,mr*.7,cx,cy,mr); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,.28)");
-  g.fillStyle=vg; g.fillRect(cx-mr,cy-mr,mr*2,mr*2);
-  g.beginPath(); g.arc(cx,cy,22*u,0,7); g.fillStyle="rgba(255,74,53,.22)"; g.fill();
-  g.beginPath(); g.arc(cx,cy,9*u,0,7); g.fillStyle="#ff4a35"; g.fill(); g.lineWidth=3.2*u; g.strokeStyle="#fff"; g.stroke();
-  if(S.map&&S.map.mpp){ const bm=100/S.map.mpp*(mr*2/S.map.width), by=cy+mr-30*u;
-    g.fillStyle="rgba(255,255,255,.92)"; rr(g,cx-bm/2-8*u,by-13*u,bm+16*u,26*u,6*u); g.fill();
-    g.strokeStyle="#0b1020"; g.lineWidth=2*u; g.beginPath(); g.moveTo(cx-bm/2,by+2*u); g.lineTo(cx-bm/2,by+6*u); g.lineTo(cx+bm/2,by+6*u); g.lineTo(cx+bm/2,by+2*u); g.stroke();
-    g.fillStyle="#0b1020"; g.font=mono(700,10.5); g.textAlign="center"; g.fillText("100 m",cx,by-1*u);
-    if(S.map.google){ g.font=mono(700,9.5); g.lineWidth=2.6*u; g.strokeStyle="rgba(255,255,255,.9)"; g.strokeText("Google",cx,by-22*u); g.fillStyle="#3c4043"; g.fillText("Google",cx,by-22*u); }
-    g.textAlign="left"; }
-  g.restore();
-  g.strokeStyle=ac; g.lineWidth=2*u; g.beginPath(); g.arc(cx,cy,mr+3*u,0,7); g.stroke();
-  g.save(); g.textAlign="center"; g.textBaseline="middle"; g.fillStyle=ac;
-  for(let d=0;d<360;d+=30){ const a=(d-90)*Math.PI/180, card=d%90===0, lb=card?"NESW"[d/90]:String(d);
-    g.font=mono(700,card?15:10.5); g.globalAlpha=card?1:.7; g.save(); g.translate(cx+(R-21*u)*Math.cos(a),cy+(R-21*u)*Math.sin(a)); g.rotate(a+Math.PI/2); g.fillText(lb,0,0); g.restore(); }
-  g.restore();
-  g.lineWidth=1.2*u; g.globalAlpha=.8;
-  for(let d=0;d<360;d+=10){const a=d*Math.PI/180,l=d%90===0?9*u:5*u;
-    g.beginPath(); g.moveTo(cx+(R-1*u)*Math.cos(a),cy+(R-1*u)*Math.sin(a)); g.lineTo(cx+(R-1*u-l)*Math.cos(a),cy+(R-1*u-l)*Math.sin(a)); g.stroke();}
-  g.globalAlpha=1;
+    const s=MS*u, b=17*u, ms=s-2*b, mc=s/2, cx=x0+(MS/2+8)*u, cy=pt+bodyH*u/2;
+    g.save(); g.translate(cx,cy); g.rotate(-2.2*Math.PI/180); g.translate(-s/2,-s/2);
+    g.save(); g.shadowColor="rgba(40,22,6,.45)"; g.shadowBlur=14*u; g.shadowOffsetX=2*u; g.shadowOffsetY=5*u; perf(g,s,4.6*u,20); g.fillStyle="#f6ecd3"; g.fill(); g.restore();
+    g.save(); g.beginPath(); g.rect(b,b,ms,ms); g.clip();
+    if(S.map){ const mp=retroMap(S.map); g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(mp,0,0,mp.width,mp.height,b,b,ms,ms); }
+    else { g.fillStyle="#e3d2a8"; g.fillRect(b,b,ms,ms); g.strokeStyle=ink; g.globalAlpha=.16; g.lineWidth=u;
+      for(let k=1;k<12;k++){ g.beginPath(); g.moveTo(b+k*ms/12,b); g.lineTo(b+k*ms/12,b+ms); g.moveTo(b,b+k*ms/12); g.lineTo(b+ms,b+k*ms/12); g.stroke(); } g.globalAlpha=1; }
+    if(S.head!=null){ const a0=(S.head-90)*Math.PI/180, cr=ms*.42, cg=g.createRadialGradient(mc,mc,0,mc,mc,cr);
+      cg.addColorStop(0,"rgba(190,45,25,.62)"); cg.addColorStop(1,"rgba(190,45,25,0)");
+      g.beginPath(); g.moveTo(mc,mc); g.arc(mc,mc,cr,a0-.48,a0+.48); g.closePath(); g.fillStyle=cg; g.fill(); }
+    const vg=g.createRadialGradient(mc,mc,ms*.45,mc,mc,ms*.75); vg.addColorStop(0,"rgba(70,40,10,0)"); vg.addColorStop(1,"rgba(70,40,10,.26)");
+    g.fillStyle=vg; g.fillRect(b,b,ms,ms);
+    // the spot: a red ink ring and dot
+    g.strokeStyle="#c3311e"; g.lineWidth=2.4*u; g.beginPath(); g.arc(mc,mc,17*u,0,7); g.stroke();
+    g.beginPath(); g.arc(mc,mc,7.5*u,0,7); g.fillStyle="#c3311e"; g.fill(); g.lineWidth=2.4*u; g.strokeStyle="#fff6dd"; g.stroke();
+    if(S.map&&S.map.mpp){ const bm=100/S.map.mpp*(ms/S.map.width), by=b+ms-24*u;
+      g.fillStyle="rgba(246,236,211,.94)"; rr(g,mc-bm/2-8*u,by-14*u,bm+16*u,27*u,3*u); g.fill();
+      g.strokeStyle=ink; g.lineWidth=2*u; g.beginPath(); g.moveTo(mc-bm/2,by+2*u); g.lineTo(mc-bm/2,by+7*u); g.lineTo(mc+bm/2,by+7*u); g.lineTo(mc+bm/2,by+2*u); g.stroke();
+      g.fillStyle=ink; g.font=type(11.5); g.textAlign="center"; g.fillText("100 m",mc,by);
+      if(S.map.google){ g.font=type(10.5); g.lineWidth=2.6*u; g.strokeStyle="rgba(246,236,211,.92)"; g.strokeText("Google",mc,by-21*u); g.fillStyle=ink; g.fillText("Google",mc,by-21*u); }
+      g.textAlign="left"; }
+    // north point, top right of the map
+    { const nx=b+ms-28*u, ny=b+28*u; g.beginPath(); g.arc(nx,ny,21*u,0,7); g.fillStyle="rgba(246,236,211,.92)"; g.fill(); g.strokeStyle=ink; g.lineWidth=1.2*u; g.stroke();
+      g.beginPath(); g.moveTo(nx,ny-4*u); g.lineTo(nx+6*u,ny+15*u); g.lineTo(nx,ny+10.5*u); g.closePath(); g.fillStyle=ink; g.fill();
+      g.beginPath(); g.moveTo(nx,ny-4*u); g.lineTo(nx-6*u,ny+15*u); g.lineTo(nx,ny+10.5*u); g.closePath(); g.fillStyle="#c3311e"; g.fill();
+      g.fillStyle=ink; g.font=disp(12.5); g.textAlign="center"; g.fillText("N",nx,ny-6.5*u); g.textAlign="left"; }
+    g.restore();
+    g.strokeStyle=ink; g.globalAlpha=.8; g.lineWidth=1.3*u; g.strokeRect(b,b,ms,ms); g.globalAlpha=1;
+    // postmark over the top left corner
+    g.save(); g.translate(30*u,30*u); g.rotate(-14*Math.PI/180); g.globalAlpha=.74; g.strokeStyle=ink; g.fillStyle=ink;
+    g.lineWidth=2*u; g.beginPath(); g.arc(0,0,41*u,0,7); g.stroke(); g.lineWidth=1.1*u; g.beginPath(); g.arc(0,0,27*u,0,7); g.stroke();
+    if(showDate){ g.textAlign="center";
+      g.font=disp(21); g.fillText(String(when.getDate()).padStart(2,"0"),0,3*u);
+      g.font=type(11.5); g.fillText(when.toLocaleDateString("en-GB",{month:"short"}).toUpperCase(),0,16*u);
+      arcText(g,when.toLocaleDateString("en-GB",{weekday:"long"}).toUpperCase(),34*u,type(9.5),false);
+      arcText(g,"· "+when.getFullYear()+" ·",34*u,type(10),true); g.textAlign="left"; }
+    else { g.beginPath(); for(let i=0;i<10;i++){ const a=-Math.PI/2+i*Math.PI/5, r=(i%2?7:16)*u; g.lineTo(r*Math.cos(a),r*Math.sin(a)); } g.closePath(); g.fill(); }
+    g.lineWidth=1.6*u; for(let k=0;k<4;k++){ const wy=(-18+k*12)*u; g.beginPath();
+      for(let x=48;x<=150;x+=3){ const py=wy+Math.sin((x-48)/22*2*Math.PI)*3.2*u; x===48?g.moveTo(x*u,py):g.lineTo(x*u,py); } g.stroke(); }
+    g.restore();
+    g.restore();
   }
 
-  // header strip: the name, once
+  // header line: the name, once, top right, over a thick and thin rule
   if(showName){
-  g.save(); g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=6*u;
-  let ns=20; const nf=()=>{g.font=`600 ${ns*u}px "Noto Serif Devanagari", Georgia, serif`;}; nf();
-  while(g.measureText(S.name).width>x1-tx-30*u && ns>11){ns-=.5; nf();}
-  g.fillStyle=ac; g.textAlign="right"; g.fillText(S.name,x1,pt+41*u); g.textAlign="left";
-  g.restore();
-  g.strokeStyle=ac; g.lineWidth=1.2*u; g.globalAlpha=.55; g.beginPath(); g.moveTo(tx+14*u,pt+56*u); g.lineTo(x1,pt+56*u); g.stroke(); g.globalAlpha=1;
-  g.save(); g.translate(tx+4*u,pt+56*u); g.rotate(Math.PI/4); g.fillStyle=ac; g.fillRect(-3.5*u,-3.5*u,7*u,7*u); g.restore();
+    let ns=31; g.font=sign(ns); while(g.measureText(S.name).width>x1-tx-10*u && ns>13){ ns-=.5; g.font=sign(ns); }
+    g.fillStyle=ink; g.globalAlpha=.95; g.textAlign="right"; g.fillText(S.name,x1,pt+32*u); g.textAlign="left";
+    g.strokeStyle=ink; g.globalAlpha=.88; g.lineWidth=2.6*u; g.beginPath(); g.moveTo(tx,pt+46*u); g.lineTo(x1,pt+46*u); g.stroke();
+    g.lineWidth=.9*u; g.beginPath(); g.moveTo(tx,pt+51.5*u); g.lineTo(x1,pt+51.5*u); g.stroke(); g.globalAlpha=1;
   }
 
-  // note tab: its own glass strip above the panel, only when a note is typed
-  if(note){ const nh=52*u, ny=pt-nh-12*u, maxW=x1-tx;
-    g.font=mono(700,11); ls(2.2); const lw=g.measureText("NOTE").width; ls(0);
-    const fixed=22*u+lw+14*u+14*u+24*u; let ns=22; const nf=()=>{g.font=clean(ns,600);}; nf();
-    while(g.measureText(note).width>maxW-fixed && ns>14){ns-=.5; nf();}
-    const nw=Math.min(maxW,g.measureText(note).width+fixed);
-    glass(g,Math.round(tx),Math.round(ny),Math.round(nw),Math.round(nh),nh/2);
-    rr(g,tx,ny,nw,nh,nh/2); g.fillStyle="rgba(9,12,28,.68)"; g.fill(); g.strokeStyle=ac; g.lineWidth=1.4*u; g.globalAlpha=.9; g.stroke(); g.globalAlpha=1;
-    g.fillStyle=ac; g.font=mono(700,11); ls(2.2); g.fillText("NOTE",tx+22*u,ny+nh/2+4*u); ls(0);
-    g.globalAlpha=.6; g.lineWidth=1.2*u; g.beginPath(); g.moveTo(tx+22*u+lw+14*u,ny+13*u); g.lineTo(tx+22*u+lw+14*u,ny+nh-13*u); g.stroke(); g.globalAlpha=1;
-    nf(); g.fillStyle="#fff"; g.save(); g.beginPath(); g.rect(tx,ny,nw-16*u,nh); g.clip(); g.fillText(note,tx+22*u+lw+28*u,ny+nh/2+ns*.35*u); g.restore(); }
-
-  // QR + ref
+  // QR in ink on paper, with its reference number
   if(showQR){ const qy=pt+qTop*u;
     const refStr=`${c.lat.toFixed(6)}|${c.lon.toFixed(6)}|${when.toISOString()}|${NAME}`;
     try{ const qr=qrcode(0,"M"); qr.addData(`https://www.google.com/maps?q=${c.lat.toFixed(6)},${c.lon.toFixed(6)}`); qr.make();
-      const n=qr.getModuleCount(), qp=8*u, mc=(qs-2*qp)/n;
-      g.fillStyle="#fff"; rr(g,qx,qy,qs,qs,10*u); g.fill();
-      g.fillStyle="#0b1020"; for(let r=0;r<n;r++)for(let k=0;k<n;k++) if(qr.isDark(r,k)) g.fillRect(qx+qp+k*mc-.2,qy+qp+r*mc-.2,mc+.4,mc+.4);
+      const n=qr.getModuleCount(), qp=9*u, mc=(qs-2*qp)/n;
+      g.fillStyle="#f8efd8"; g.fillRect(qx,qy,qs,qs); g.strokeStyle=ink; g.lineWidth=1.4*u; g.strokeRect(qx,qy,qs,qs);
+      g.fillStyle=th.qr||ink; for(let r=0;r<n;r++)for(let k=0;k<n;k++) if(qr.isDark(r,k)) g.fillRect(qx+qp+k*mc-.2,qy+qp+r*mc-.2,mc+.4,mc+.4);
     }catch(e){}
-    g.fillStyle=ac; g.font=mono(700,12.5); g.textAlign="center"; ls(1.5); g.fillText("REF "+refCode(refStr), qx+qs/2, qy+qs+24*u); ls(0); g.textAlign="left";
+    g.fillStyle=ac; g.font=type(12.5); g.textAlign="center"; ls(1.2); g.fillText("REF "+refCode(refStr), qx+qs/2, qy+qs+23*u); ls(0); g.textAlign="left";
   }
 
-  // typography block
-  g.save(); g.shadowColor="rgba(0,0,0,.55)"; g.shadowBlur=8*u;
-  const fit=(txt,wt,size,min)=>{ let fs=size; g.font=mono(wt,fs); while(g.measureText(txt).width>tw && fs>min){fs-=.5; g.font=mono(wt,fs);} };
+  // the words
+  const fit=(txt,f,size,min)=>{ let fs=size; g.font=f(fs); while(g.measureText(txt).width>tw && fs>min){ fs-=.5; g.font=f(fs); } };
+  g.globalAlpha=.94;
   if(showTime){ let h=when.getHours(), mi=String(when.getMinutes()).padStart(2,"0"), apm=h>=12?"PM":"AM"; h=h%12||12;
-    const time=`${String(h).padStart(2,"0")}:${mi}`;
-    g.fillStyle="#fff"; g.font=disp(700,88); g.fillText(time,tx-2*u,pt+tY*u+shift);
-    const tww=g.measureText(time).width; g.fillStyle=ac; g.font=mono(700,22); g.fillText(apm,tx+tww+12*u,pt+tY*u+shift); }
+    const time=`${String(h).padStart(2,"0")}:${mi}`, by=pt+tY*u+shift;
+    g.fillStyle=ink; g.font=disp(86); g.fillText(time,tx-2*u,by);
+    const tww=g.measureText(time).width; g.font=type(25); const aw=g.measureText(apm).width, bw=aw+22*u, bh=38*u, bx=tx+tww+16*u;
+    g.save(); g.translate(bx+bw/2,by-bh/2-3*u); g.rotate(-5*Math.PI/180); // AM or PM as a small rubber stamp
+    g.strokeStyle=ac; g.lineWidth=2.2*u; rr(g,-bw/2,-bh/2,bw,bh,5*u); g.stroke();
+    g.fillStyle=ac; g.textAlign="center"; g.textBaseline="middle"; g.fillText(apm,0,2.5*u); g.restore(); }
   if(showDate){ const dateTxt=`${when.toLocaleDateString("en-GB",{weekday:"long"})} · ${String(when.getDate()).padStart(2,"0")} ${when.toLocaleDateString("en-GB",{month:"long"})} ${when.getFullYear()}`.toUpperCase();
-    g.fillStyle="rgba(255,255,255,.93)"; ls(3); fit(dateTxt,500,18,11); g.fillText(dateTxt,tx,pt+dY*u+shift); ls(0); }
-  if(showCoords){ const coordTxt=`${fmtDMS(c.lat,"N","S")}   ${fmtDMS(c.lon,"E","W")}`;
-    g.fillStyle=ac; fit(coordTxt,500,19.5,11); g.fillText(coordTxt,tx,pt+cY*u+shift); }
-  if(addrTxt){ g.fillStyle="rgba(255,255,255,.95)"; g.font=clean(19.5);
-    aLines.forEach((l,i)=>g.fillText(l,tx,pt+aY*u+shift+i*26*u)); }
-  g.restore();
+    g.fillStyle=ink; ls(2); fit(dateTxt,type,21,12); g.fillText(dateTxt,tx,pt+dY*u+shift); ls(0); }
+  if(showCoords){ const coordTxt=`${dms(c.lat,"N","S")}   ${dms(c.lon,"E","W")}`;
+    g.fillStyle=ac; fit(coordTxt,type,21,12); g.fillText(coordTxt,tx,pt+cY*u+shift); }
+  if(addrTxt){ g.fillStyle=ink; g.font=type(21);
+    aLines.forEach((l,i)=>g.fillText(l,tx,pt+aY*u+shift+i*28*u)); }
+  g.globalAlpha=1;
 
-  // instrument row: only the readings that are on and available
-  if(cells.length){ const gy=pt+bodyH*u, rh=58*u, cw=(x1-x0)/Math.max(cells.length,3);
-    g.strokeStyle=ac; g.lineWidth=1.2*u; g.globalAlpha=.5;
-    g.beginPath(); g.moveTo(x0,gy); g.lineTo(x1,gy);
-    for(let k=1;k<cells.length;k++){g.moveTo(x0+k*cw,gy+12*u);g.lineTo(x0+k*cw,gy+rh-4*u);} g.stroke(); g.globalAlpha=1;
-    g.save(); g.shadowColor="rgba(0,0,0,.5)"; g.shadowBlur=6*u;
+  // readings, ruled like a ledger: only the ones that are on and available
+  if(cells.length){ const gy=pt+bodyH*u, cw=(x1-x0)/Math.max(cells.length,3);
+    g.strokeStyle=ink; g.globalAlpha=.88; g.lineWidth=2.6*u; g.beginPath(); g.moveTo(x0,gy+10*u); g.lineTo(x1,gy+10*u); g.stroke();
+    g.lineWidth=.9*u; g.beginPath(); g.moveTo(x0,gy+15.5*u); g.lineTo(x1,gy+15.5*u); g.stroke();
+    g.globalAlpha=.5; g.lineWidth=1.2*u; g.setLineDash([2*u,4*u]); g.beginPath();
+    for(let k=1;k<cells.length;k++){ g.moveTo(x0+k*cw,gy+28*u); g.lineTo(x0+k*cw,gy+rowH*u-4*u); } g.stroke(); g.setLineDash([]); g.globalAlpha=.94;
     cells.forEach(([lb,val],i)=>{ const x=x0+i*cw+(i?14*u:2*u);
-      g.fillStyle=ac; g.font=mono(500,11); ls(1.8); g.fillText(lb,x,gy+24*u); ls(0);
-      let fs=20; g.fillStyle="#fff"; g.font=mono(700,fs); while(g.measureText(val).width>cw-24*u && fs>10){fs-=.5; g.font=mono(700,fs);}
-      g.fillText(val,x,gy+49*u); });
-    g.restore(); }
+      g.fillStyle=ac; g.font=type(13); ls(1.8); g.fillText(lb,x,gy+46*u); ls(0);
+      let fs=24; g.fillStyle=ink; g.font=disp(fs); while(g.measureText(val).width>cw-24*u && fs>11){ fs-=.5; g.font=disp(fs); }
+      g.fillText(val,x,gy+78*u); });
+    g.globalAlpha=1; }
 }
 
 /* ---------- photo flow ---------- */
@@ -540,12 +596,6 @@ function render(){
   const W=Math.round(src.width*s), P=Math.round(src.height*s);
   const c=$("out"), g=c.getContext("2d"), band=stamp(g,W,P,st,P,true), H=P+band;
   c.width=W; c.height=H;
-  if(band){ // band background: the foot of the photo, blurred and darkened, so it belongs to the picture
-    const f=Math.min(1,band/P), pad=Math.round(W*.06);
-    g.save(); g.beginPath(); g.rect(0,P,W,band); g.clip(); g.fillStyle="#0b0f1e"; g.fillRect(0,P,W,band);
-    try{ g.filter=`blur(${Math.round(W*.03)}px)`; g.drawImage(src,0,src.height*(1-f),src.width,src.height*f,-pad,P-pad,W+2*pad,band+2*pad); g.filter="none"; }catch(e){}
-    g.fillStyle="rgba(8,10,22,.62)"; g.fillRect(0,P,W,band); g.restore();
-    g.fillStyle=THEMES[opt.theme].accent; g.globalAlpha=.7; g.fillRect(0,P,W,Math.max(2,Math.round(W/600))); g.globalAlpha=1; }
   g.drawImage(src,0,0,W,P); if(band) stamp(g,W,H,st,P,false);
   const m=$("mini"), sh=Math.min(H,Math.round(W*.62)); m.width=900; m.height=Math.round(900*sh/W);
   m.getContext("2d").drawImage(c,0,H-sh,W,sh,0,0,m.width,m.height);
@@ -589,7 +639,7 @@ FIELDS.forEach(([k,label,hint]) => {
   l.append(s,i); $("toggles").appendChild(l);
 });
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => { Object.assign(opt, PRESETS[b.dataset.p]); saveOpt(); });
-Object.keys(THEMES).forEach(t => { const b=document.createElement("button"); b.dataset.t=t; b.style.background=THEMES[t].accent; b.setAttribute("aria-label","Stamp colour "+t);
+Object.keys(THEMES).forEach(t => { const b=document.createElement("button"); b.dataset.t=t; b.style.background=`linear-gradient(135deg,${THEMES[t].paper} 50%,${THEMES[t].ink} 50%)`; b.setAttribute("aria-label",THEMES[t].label);
   b.onclick=()=>{ opt.theme=t; saveOpt(); }; $("themes").appendChild(b); });
 $("name").value = store.get("ks_name", HINDI);
 $("name").oninput = () => { store.set("ks_name", $("name").value); schedule(); };
