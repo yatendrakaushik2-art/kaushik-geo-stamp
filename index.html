@@ -237,8 +237,9 @@ async function freeAddress(p){
 async function fetchMap(p){
   if(gkey&&!gBad){ // Google map picture; falls back to the free map below if Google does not answer
     const im=await loadImg(`https://maps.googleapis.com/maps/api/staticmap?center=${p.lat},${p.lon}&zoom=17&size=512x512&scale=2&maptype=roadmap&key=${encodeURIComponent(gkey)}`);
-    if(im){ const c=document.createElement("canvas"); c.width=c.height=512; c.getContext("2d").drawImage(im,0,0,512,512);
-      c.mpp=156543.03392*Math.cos(p.lat*Math.PI/180)/2**17; c.google=true; return c; } }
+    // Keep Google's full 1024 px picture (size 512 x scale 2). Shrinking it to 512 and then enlarging it on the stamp made the map blurry.
+    if(im){ const N=im.naturalWidth||1024, c=document.createElement("canvas"); c.width=c.height=N; c.getContext("2d").drawImage(im,0,0,N,N);
+      c.mpp=156543.03392*Math.cos(p.lat*Math.PI/180)/2**17*512/N; c.google=true; return c; } }
   const z=17,n=2**z,t=Math.PI/180,lr=p.lat*t;
   const xf=(p.lon+180)/360*n, yf=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n;
   const tx=Math.floor(xf),ty=Math.floor(yf),px=(xf-tx)*256,py=(yf-ty)*256;
@@ -395,7 +396,7 @@ function stamp(g,W,H,S,ph,measure){
   g.save(); g.shadowColor="rgba(0,0,0,.55)"; g.shadowBlur=22*u; g.shadowOffsetY=6*u; g.beginPath(); g.arc(cx,cy,R+5*u,0,7); g.fillStyle="#0a0e20"; g.fill(); g.restore();
   g.strokeStyle=ac; g.lineWidth=1.6*u; g.beginPath(); g.arc(cx,cy,R+5*u,0,7); g.stroke();
   g.save(); g.beginPath(); g.arc(cx,cy,mr,0,7); g.clip();
-  if(S.map){ g.drawImage(S.map,0,0,512,512,cx-mr,cy-mr,mr*2,mr*2); }
+  if(S.map){ g.imageSmoothingEnabled=true; g.imageSmoothingQuality="high"; g.drawImage(S.map,0,0,S.map.width,S.map.height,cx-mr,cy-mr,mr*2,mr*2); }
   else { g.fillStyle="#141b38"; g.fillRect(cx-mr,cy-mr,mr*2,mr*2); g.strokeStyle=ac; g.globalAlpha=.18; g.lineWidth=u;
     for(let k=-6;k<=6;k++){g.beginPath();g.moveTo(cx+k*20*u,cy-mr);g.lineTo(cx+k*20*u,cy+mr);g.moveTo(cx-mr,cy+k*20*u);g.lineTo(cx+mr,cy+k*20*u);g.stroke();} g.globalAlpha=1; }
   if(S.head!=null){ const a0=(S.head-90)*Math.PI/180, cr=mr*.9, cg=g.createRadialGradient(cx,cy,0,cx,cy,cr);
@@ -405,7 +406,7 @@ function stamp(g,W,H,S,ph,measure){
   g.fillStyle=vg; g.fillRect(cx-mr,cy-mr,mr*2,mr*2);
   g.beginPath(); g.arc(cx,cy,22*u,0,7); g.fillStyle="rgba(255,74,53,.22)"; g.fill();
   g.beginPath(); g.arc(cx,cy,9*u,0,7); g.fillStyle="#ff4a35"; g.fill(); g.lineWidth=3.2*u; g.strokeStyle="#fff"; g.stroke();
-  if(S.map&&S.map.mpp){ const bm=100/S.map.mpp*(mr*2/512), by=cy+mr-30*u;
+  if(S.map&&S.map.mpp){ const bm=100/S.map.mpp*(mr*2/S.map.width), by=cy+mr-30*u;
     g.fillStyle="rgba(255,255,255,.92)"; rr(g,cx-bm/2-8*u,by-13*u,bm+16*u,26*u,6*u); g.fill();
     g.strokeStyle="#0b1020"; g.lineWidth=2*u; g.beginPath(); g.moveTo(cx-bm/2,by+2*u); g.lineTo(cx-bm/2,by+6*u); g.lineTo(cx+bm/2,by+6*u); g.lineTo(cx+bm/2,by+2*u); g.stroke();
     g.fillStyle="#0b1020"; g.font=mono(700,10.5); g.textAlign="center"; g.fillText("100 m",cx,by-1*u);
