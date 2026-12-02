@@ -13,26 +13,25 @@ On Android Chrome: open the link, tap the menu (three dots), then "Add to Home s
 - Map: Google Static Maps at full 1024 px (512 x scale 2), drawn straight onto the stamp so roads and labels stay sharp; OpenStreetMap tiles are the fallback when Google does not answer
 - Interface style adapted from the Yahaan place-camera study
 
-## Stamp design (retro, since 30 Nov 2026)
-The stamp is drawn on a canvas by `stamp()` in `index.html` as an aged paper card below the photo. The photo itself is never covered or recoloured.
+## Stamp design (clean, since 2 Dec 2026)
+The stamp is drawn on a canvas by `stamp()` in `index.html` as a plain card below the photo. The photo itself is never covered or recoloured. The fonts were kept from the retro version; the paper texture, postage-stamp map, postmark and tilted rubber stamps were removed so the stamp reads as professional.
 
 | Part | How it is drawn |
 |---|---|
-| Card | `paper()`: paper colour, faint stains, repeated grain tile (`grain()`), browned edges. `ticket()` draws the double frame with scooped corners |
-| Map | A perforated postage stamp (`perf()`), tilted 2.2 degrees, with a north point, 100 m scale, red ink spot and view cone. A postmark with the date sits over its corner (`arcText()` bends the lettering) |
-| Map colours | With a Google key: Static Maps with Google's "Retro" style (`RETRO_STYLE`), road edges darkened. If Google rejects the styled request, the plain Google map is used. Plain Google and OpenStreetMap maps are toned sepia once by `retroMap()` |
-| Name | Yatra One (railway signboard lettering, Hindi and English), top right over a thick and thin rule |
-| Time | Abril Fatface, with AM/PM as a small tilted rubber stamp |
+| Card | One flat colour, a thin rule where it meets the photo and a short accent bar at top left |
+| Map | Straight rounded square with Google's normal colours, a red drop pin on the exact spot, a soft blue view cone for the heading, 100 m scale bar, north point, "Map data © Google" credit below. OpenStreetMap tiles are the fallback |
+| Name | Yatra One, top right over one thin rule |
+| Time | Abril Fatface, AM/PM in the accent colour beside it |
 | Date, coordinates, address, labels | Special Elite (typewriter). Coordinates use straight marks (`dms()`) because the font has no prime signs |
-| Note | Kalam handwriting in blue ink on a dotted line across the top of the card |
-| Readings | Ledger row under a double rule, dotted dividers |
-| QR | Ink on paper, same link and REF code as before |
+| Note | Kalam handwriting in the main ink, with a thin line under it |
+| Readings | One row under a thin rule, thin dividers |
+| QR | Always dark on white (readable on every theme), same link and REF code as before |
 
-Three papers can be picked under "Paper and ink" (`THEMES`): old paper with sepia ink, kraft paper with dark ink, airmail paper with blue ink. The keys (`swarn`, `kesar`, `neel`) are unchanged, so saved settings and backups keep working.
+Three colours can be picked under "Stamp colour" (`THEMES`): white card with charcoal ink, ivory card with brown ink, dark card with white ink. The keys (`swarn`, `kesar`, `neel`) are unchanged, so saved settings and backups keep working.
 
 Layout is measured in stamp units (`u`), so the card grows and shrinks with what is switched on. `stamp(..., measure=true)` returns only the card height; `render()` uses it to size the canvas before drawing.
 
-After any change to `index.html`, raise the cache name in `sw.js` (now `geo-stamp-v16`) so installed phones pick it up.
+After any change to `index.html`, raise the cache name in `sw.js` (now `geo-stamp-v17`) so installed phones pick it up.
 
 ## Files
 - `index.html` : the app (single file) plus the install hooks
