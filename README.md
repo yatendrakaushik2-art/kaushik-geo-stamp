@@ -31,7 +31,7 @@ Three colours can be picked under "Stamp colour" (`THEMES`): white card with cha
 
 Layout is measured in stamp units (`u`), so the card grows and shrinks with what is switched on. `stamp(..., measure=true)` returns only the card height; `render()` uses it to size the canvas before drawing.
 
-After any change to `index.html`, raise the cache name in `sw.js` (now `geo-stamp-v17`) so installed phones pick it up.
+After any change to `index.html`, raise the cache name in `sw.js` (now `geo-stamp-v18`) so installed phones pick it up.
 
 ## Files
 - `index.html` : the app (single file) plus the install hooks
