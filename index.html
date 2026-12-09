@@ -114,18 +114,19 @@ footer{text-align:center;font-size:12px;letter-spacing:.06em;color:#4f6359;margi
 </main>
 <script>
 const NAME = "Dr. Yatendra Kaushik";
+const HANDLE = "@The_Quiet_Stethoscope";   // WhatsApp username, shown on the name line with the WhatsApp logo
 const HINDI = "डॉ येतेंद्र कौशिक";
 // Stamp colours: card, main ink, accent (coordinates, labels, AM/PM) and rule lines.
 // The keys (swarn, kesar, neel) are kept from earlier versions so saved choices and backups still work.
 const THEMES = { swarn:{label:"White card, charcoal ink", paper:"#ffffff", ink:"#1f2328", accent:"#2457a6", rule:"#d8dce2"},
   kesar:{label:"Ivory card, brown ink", paper:"#f7f4ee", ink:"#2b2621", accent:"#9a4b1e", rule:"#dcd5c7"},
   neel:{label:"Dark card, white ink", paper:"#1b212c", ink:"#f1f3f6", accent:"#8db4ff", rule:"#3a4354"} };
-const FIELDS = [["time","Time"],["date","Day and date"],["addr","Address"],["coords","Coordinates"],["map","Map","Google map with a pin"],["name","Name"],["note","Note"],
+const FIELDS = [["time","Time"],["date","Day and date"],["addr","Address"],["coords","Coordinates"],["map","Map","Google map with a pin"],["name","Name"],["wa","WhatsApp handle",HANDLE],["note","Note"],
   ["qr","QR code","Opens the spot in Google Maps"],["temp","Temperature"],["head","Heading"],["alt","Altitude"],["acc","GPS accuracy"],["plus","Plus code"]];
 const PRESETS = {
-  clean:  {time:1,date:1,addr:1,coords:1,map:1,name:1,note:1,qr:0,temp:0,head:0,alt:0,acc:0,plus:0},
-  full:   {time:1,date:1,addr:1,coords:1,map:1,name:1,note:1,qr:1,temp:1,head:1,alt:1,acc:1,plus:1},
-  private:{time:1,date:1,addr:0,coords:0,map:0,name:1,note:1,qr:0,temp:1,head:0,alt:0,acc:0,plus:0}
+  clean:  {wa:1,time:1,date:1,addr:1,coords:1,map:1,name:1,note:1,qr:0,temp:0,head:0,alt:0,acc:0,plus:0},
+  full:   {wa:1,time:1,date:1,addr:1,coords:1,map:1,name:1,note:1,qr:1,temp:1,head:1,alt:1,acc:1,plus:1},
+  private:{wa:1,time:1,date:1,addr:0,coords:0,map:0,name:1,note:1,qr:0,temp:1,head:0,alt:0,acc:0,plus:0}
 };
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -323,6 +324,10 @@ function fontsReady(){
 }
 
 /* ---------- the stamp ---------- */
+// WhatsApp logo (green bubble with white phone), drawn from its 24-unit path, centred on cx,cy with radius r
+const WA_PATH = new Path2D("M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z");
+const WA_PHONE = new Path2D("M17.3 16.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z");
+function waLogo(g,cx,cy,r){ const k=r/10; g.save(); g.translate(cx-12*k,cy-12*k); g.scale(k,k); g.fillStyle="#25a244"; g.fill(WA_PATH); g.fillStyle="#fff"; g.fill(WA_PHONE); g.restore(); }
 function rr(g,x,y,w,h,r){ g.beginPath(); if(g.roundRect) g.roundRect(x,y,w,h,r); else g.rect(x,y,w,h); }
 function plusCode(lat,lon){
   const A="23456789CFGHJMPQRVWX"; let la=Math.min(89.999999,Math.max(-90,lat))+90, lo=((lon+180)%360+360)%360, res=20, code="";
@@ -341,12 +346,12 @@ function stamp(g,W,H,S,ph,measure){
   const type=s=>`${s*u}px "Special Elite", "Noto Serif Devanagari", "Courier New", monospace`;   // typewriter: date, coordinates, address, labels
   const disp=s=>`${s*u}px "Abril Fatface", "Yatra One", Georgia, serif`;                          // old poster type: time and readings
   const sign=s=>`${s*u}px "Yatra One", "Noto Serif Devanagari", Georgia, serif`;                  // signboard lettering: the name
-  const hand=s=>`700 ${s*u}px "Kalam", "Noto Serif Devanagari", cursive`;                         // handwriting: the note
+  const hand=s=>`${s*u}px "Special Elite", "Noto Serif Devanagari", "Courier New", monospace`;    // the note: same typewriter as the coordinates
   const ls=px=>{ if("letterSpacing" in g) g.letterSpacing=px*u+"px"; };
   g.textBaseline="alphabetic"; g.textAlign="left";
 
   // what is switched on and actually available
-  const showMap=!!(o.map&&c), showName=!!(o.name&&S.name), showQR=!!(o.qr&&c&&typeof qrcode==="function");
+  const showHandle=!!o.wa, showName=!!((o.name&&S.name)||showHandle), showMap=!!(o.map&&c), showQR=!!(o.qr&&c&&typeof qrcode==="function");
   const showTime=!!o.time, showDate=!!o.date, showCoords=!!(o.coords&&c), addrTxt=o.addr?(S.addr||"").trim():"", note=o.note?(S.note||""):"", wx=S.wx;
   const cells=[];
   if(o.temp&&wx) cells.push(["TEMPERATURE",`${Math.round(wx.temp)}°C ${wxTxt(wx.code)}`]);
@@ -360,9 +365,9 @@ function stamp(g,W,H,S,ph,measure){
   // layout, in stamp units: everything flows, so the card is only as tall as what is switched on
   const M=12*u, padX=38*u, padY=24, x0=M+padX, x1=W-M-padX;
   const MS=272, mapBox=showMap?MS+24:0;                       // map size, plus a line for the map credit
-  const tx=showMap?x0+(MS+36)*u:x0, qs=124*u, qx=x1-qs, qTop=showName?70:8;
+  const tx=showMap?x0+(MS+36)*u:x0, qs=124*u, qx=x1-qs, qTop=showName?72:8;
   const tw=(showQR?qx-28*u:x1)-tx, noteH=note?66:0;
-  let y=showName?58:0, tY=0, dY=0, cY=0, aY=0, aLines=[];
+  let y=showName?66:0, tY=0, dY=0, cY=0, aY=0, aLines=[];
   if(showTime){ y+=78; tY=y; }
   if(showDate){ y+=38; dY=y; }
   if(showCoords){ y+=34; cY=y; }
@@ -382,7 +387,7 @@ function stamp(g,W,H,S,ph,measure){
   // note: label and handwritten text, with a fine line under it, only when a note is typed
   if(note){
     g.fillStyle=ac; g.font=type(14); ls(2.4); g.fillText("NOTE",x0,nTop+38*u); const lw=g.measureText("NOTE").width; ls(0);
-    const hx=x0+lw+18*u, maxW=x1-hx-6*u; let hs=32; g.font=hand(hs); while(g.measureText(note).width>maxW && hs>17){ hs-=.5; g.font=hand(hs); }
+    const hx=x0+lw+18*u, maxW=x1-hx-6*u; let hs=30; g.font=hand(hs); while(g.measureText(note).width>maxW && hs>17){ hs-=.5; g.font=hand(hs); }
     g.fillStyle=ink; g.save(); g.beginPath(); g.rect(hx,nTop,maxW,noteH*u); g.clip(); g.fillText(note,hx+2*u,nTop+39*u); g.restore();
     g.fillStyle=rule; g.fillRect(x0,nTop+54*u,x1-x0,Math.max(1,1.2*u));
   }
@@ -417,11 +422,19 @@ function stamp(g,W,H,S,ph,measure){
     g.restore();
   }
 
-  // name: once, top right, over a single thin rule
+  // name line above the time: name on the left, WhatsApp logo + handle on the right, one thin rule under both
   if(showName){
-    let ns=30; g.font=sign(ns); while(g.measureText(S.name).width>x1-tx-10*u && ns>13){ ns-=.5; g.font=sign(ns); }
-    g.fillStyle=ink; g.textAlign="right"; g.fillText(S.name,x1,pt+32*u); g.textAlign="left";
-    g.fillStyle=rule; g.fillRect(tx,pt+46*u,x1-tx,Math.max(1,1.5*u));
+    const by=pt+34*u, nm=(o.name&&S.name)?S.name:"", gap=24*u, ic=22*u;
+    let hsz=20; g.font=type(hsz); let hw=showHandle?g.measureText(HANDLE).width+ic+10*u:0;
+    let ns=34; g.font=sign(ns);
+    while(nm && g.measureText(nm).width+hw+gap>x1-tx && ns>18){ ns-=.5; g.font=sign(ns); }
+    while(showHandle && g.measureText(nm).width+hw+gap>x1-tx && hsz>13){ hsz-=.5; g.font=type(hsz); hw=g.measureText(HANDLE).width+ic+10*u; g.font=sign(ns); }
+    if(nm){ g.fillStyle=ink; g.fillText(nm,tx,by); }
+    if(showHandle){
+      g.font=type(hsz); g.fillStyle=ink; g.textAlign="right"; g.fillText(HANDLE,x1,by-2*u); g.textAlign="left";
+      const cx=x1-hw+ic/2, cy=by-2*u-hsz*u*.36; waLogo(g,cx,cy,ic/2);
+    }
+    g.fillStyle=rule; g.fillRect(tx,pt+50*u,x1-tx,Math.max(1,1.5*u));
   }
 
   // QR: always dark on white so every phone can read it, with its reference number
@@ -432,7 +445,12 @@ function stamp(g,W,H,S,ph,measure){
       g.fillStyle="#ffffff"; rr(g,qx,qy,qs,qs,8*u); g.fill(); g.strokeStyle=rule; g.lineWidth=Math.max(1,1.2*u); g.stroke();
       g.fillStyle="#1f2328"; for(let r=0;r<n;r++)for(let k=0;k<n;k++) if(qr.isDark(r,k)) g.fillRect(qx+qp+k*mc-.2,qy+qp+r*mc-.2,mc+.4,mc+.4);
     }catch(e){}
-    g.fillStyle=ac; g.font=type(12.5); g.textAlign="center"; ls(1.2); g.fillText("REF "+refCode(refStr), qx+qs/2, qy+qs+23*u); ls(0); g.textAlign="left";
+    g.font=type(12.5); ls(1.2); const refT="REF "+refCode(refStr), rw=g.measureText(refT).width, live=S.acc!=null, tk=live?17*u:0, rx=qx+qs/2-(rw+tk)/2+tk, ry=qy+qs+23*u;
+    g.fillStyle=ac; g.fillText(refT,rx,ry); ls(0);
+    if(live){ const cx=rx-tk/2-1*u, cy=ry-4.5*u, r=6.8*u;                 // verified tick: shown only when the spot came from a live GPS fix
+      g.beginPath(); g.arc(cx,cy,r,0,7); g.fillStyle="#1e8e3e"; g.fill();
+      g.strokeStyle="#fff"; g.lineWidth=1.7*u; g.lineCap="round"; g.lineJoin="round";
+      g.beginPath(); g.moveTo(cx-3.2*u,cy+.2*u); g.lineTo(cx-.9*u,cy+2.5*u); g.lineTo(cx+3.4*u,cy-2.4*u); g.stroke(); }
   }
 
   // the words
@@ -557,7 +575,8 @@ FIELDS.forEach(([k,label,hint]) => {
 document.querySelectorAll("#presets button").forEach(b => b.onclick = () => { Object.assign(opt, PRESETS[b.dataset.p]); saveOpt(); });
 Object.keys(THEMES).forEach(t => { const b=document.createElement("button"); b.dataset.t=t; b.style.background=`linear-gradient(135deg,${THEMES[t].paper} 50%,${THEMES[t].ink} 50%)`; b.setAttribute("aria-label",THEMES[t].label);
   b.onclick=()=>{ opt.theme=t; saveOpt(); }; $("themes").appendChild(b); });
-$("name").value = store.get("ks_name", HINDI);
+if(store.get("ks_name_v2","")!=="1"){ store.set("ks_name",NAME); store.set("ks_name_v2","1"); }   // 10 Dec 2026: name moved to English
+$("name").value = store.get("ks_name", NAME);
 $("name").oninput = () => { store.set("ks_name", $("name").value); schedule(); };
 $("note").oninput = schedule;
 $("addr").oninput = () => { if(!S) addrPinned=!!$("addr").value.trim(); drawSaved(); schedule(); };

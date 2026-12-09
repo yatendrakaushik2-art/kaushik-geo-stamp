@@ -20,12 +20,12 @@ The stamp is drawn on a canvas by `stamp()` in `index.html` as a plain card belo
 |---|---|
 | Card | One flat colour, a thin rule where it meets the photo and a short accent bar at top left |
 | Map | Straight rounded square with Google's normal colours, a red drop pin on the exact spot, a soft blue view cone for the heading, 100 m scale bar, north point, "Map data © Google" credit below. OpenStreetMap tiles are the fallback |
-| Name | Yatra One, top right over one thin rule |
+| Name line | Above the time: name in Yatra One on the left (default "Dr. Yatendra Kaushik"), WhatsApp logo + `HANDLE` (@The_Quiet_Stethoscope) in Special Elite on the right, one thin rule under both. The handle has its own on/off switch (`wa`). Since 10 Dec 2026 |
 | Time | Abril Fatface, AM/PM in the accent colour beside it |
 | Date, coordinates, address, labels | Special Elite (typewriter). Coordinates use straight marks (`dms()`) because the font has no prime signs |
-| Note | Kalam handwriting in the main ink, with a thin line under it |
+| Note | Special Elite, same typewriter as the coordinates (Kalam dropped 10 Dec 2026), with a thin line under it |
 | Readings | One row under a thin rule, thin dividers |
-| QR | Always dark on white (readable on every theme), same link and REF code as before |
+| QR | Always dark on white (readable on every theme), same link and REF code as before. A green tick sits before the REF code only when the spot came from a live GPS fix (`S.acc` set); photos placed from EXIF GPS or without a fix get no tick. The tick is not a tamper check on the pixels |
 
 Three colours can be picked under "Stamp colour" (`THEMES`): white card with charcoal ink, ivory card with brown ink, dark card with white ink. The keys (`swarn`, `kesar`, `neel`) are unchanged, so saved settings and backups keep working.
 
@@ -33,7 +33,7 @@ Layout is measured in stamp units (`u`), so the card grows and shrinks with what
 
 **Deploy:** GitHub Pages serves the `gh-pages` branch, not `main`. After merging to `main`, push the same commit to `gh-pages` (`git push origin main:gh-pages`) or the live app will not change.
 
-After any change to `index.html`, raise the cache name in `sw.js` (now `geo-stamp-v18`) so installed phones pick it up.
+After any change to `index.html`, raise the cache name in `sw.js` (now `geo-stamp-v19`) so installed phones pick it up.
 
 ## Files
 - `index.html` : the app (single file) plus the install hooks
